@@ -20,7 +20,10 @@ namespace Nodify.StateMachine
                 blackboard[DebugBlackboardDecorator.StateDelayKey] = delay;
             }
 
-            blackboard[Success] = delay.HasValue;
+            if (Success.IsKey)
+            {
+                blackboard[Success] = delay.HasValue;
+            }
 
             return Task.CompletedTask;
         }

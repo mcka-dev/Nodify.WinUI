@@ -1,6 +1,5 @@
 ﻿using FluentIcons.Common;
 using R3;
-using System.Windows.Media;
 
 namespace Nodify.Workflow.Common;
 

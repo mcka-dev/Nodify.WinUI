@@ -60,6 +60,11 @@
             <ContentControl Content="{Binding LockViewCommand}"
                             Focusable="False" />
 
+            <Button
+                Command="{Binding RemoveStepCommand}"
+                Style="{StaticResource ButtonStyle.Borderless}"
+                Content="Remove step" />
+
             <Border Style="{StaticResource SeparatorStyle.Default}" />
 
             <Button Style="{StaticResource ButtonStyle.Borderless}"

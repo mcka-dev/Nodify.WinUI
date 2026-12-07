@@ -1,11 +1,10 @@
 ﻿using ObservableCollections;
 using R3;
-using System.Windows;
 
 namespace Nodify.Workflow.Designer;
 
-internal sealed class ClampedViewportProperty<T>(ObservableList<WorkflowStepViewModel> steps) : BindableReactiveProperty<Point>
-    where T : IViewportSizeAware
+internal sealed class ClampedViewportProperty(ObservableList<WorkflowStepViewModel> steps, BindableReactiveProperty<Size> viewportSize)
+    : BindableReactiveProperty<Point>
 {
     private double _minX = double.MaxValue;
     private double _minY = double.MaxValue;
@@ -13,6 +12,7 @@ internal sealed class ClampedViewportProperty<T>(ObservableList<WorkflowStepView
     private double _maxY = double.MinValue;
 
     private readonly Dictionary<WorkflowStepViewModel, IDisposable> _stepSubscriptions = [];
+    private readonly CompositeDisposable _collectionSubscriptions = new();
 
     public int EdgePadding { get; set; } = 50;
 
@@ -25,25 +25,37 @@ internal sealed class ClampedViewportProperty<T>(ObservableList<WorkflowStepView
         }
 
         // Subscribe to collection changes
-        steps.ObserveAdd().Subscribe(e => SubscribeToStep(e.Value));
-        steps.ObserveRemove().Subscribe(e => UnsubscribeFromStep(e.Value));
-        steps.ObserveClear().Subscribe(_ => ClearSubscriptions());
+        RecalculateBounds();
+        _collectionSubscriptions.Add(steps.ObserveAdd().Subscribe(e =>
+        {
+            SubscribeToStep(e.Value);
+            RecalculateBounds();
+        }));
+        _collectionSubscriptions.Add(steps.ObserveRemove().Subscribe(e => UnsubscribeFromStep(e.Value)));
+        _collectionSubscriptions.Add(steps.ObserveClear().Subscribe(_ => ClearSubscriptions()));
+    }
+
+    public void StopObserving()
+    {
+        _collectionSubscriptions.Dispose();
+        ClearSubscriptions();
     }
 
     private void SubscribeToStep(WorkflowStepViewModel step)
     {
+        if (_stepSubscriptions.ContainsKey(step))
+            return;
         var subscription = new CompositeDisposable
         {
-            step.Position.Subscribe(_ => RecalculateBounds()),
-            step.Size.Subscribe(_ => RecalculateBounds())
+            step.Position.Skip(1).Subscribe(_ => RecalculateBounds()),
+            step.Size.Skip(1).Subscribe(_ => RecalculateBounds())
         };
         _stepSubscriptions[step] = subscription;
-        RecalculateBounds();
     }
 
     private void UnsubscribeFromStep(WorkflowStepViewModel step)
     {
-        if (_stepSubscriptions.Remove(step, out var subscription))
+        if (!steps.Contains(step) && _stepSubscriptions.Remove(step, out var subscription))
         {
             subscription.Dispose();
         }
@@ -95,13 +107,13 @@ internal sealed class ClampedViewportProperty<T>(ObservableList<WorkflowStepView
 
     protected override void OnValueChanging(ref Point value)
     {
-        var viewportSize = T.ViewportSize.Value;
-        if (viewportSize.Width == 0 || viewportSize.Height == 0)
+        var size = viewportSize.Value;
+        if (size.Width == 0 || size.Height == 0)
         {
             return;
         }
 
-        var (min, max) = GetViewportBounds(viewportSize);
+        var (min, max) = GetViewportBounds(size);
         value = new Point(Math.Clamp(value.X, min.X, max.X), Math.Clamp(value.Y, min.Y, max.Y));
     }
 

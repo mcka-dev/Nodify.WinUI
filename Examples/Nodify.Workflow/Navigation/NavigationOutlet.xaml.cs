@@ -24,6 +24,12 @@ public partial class NavigationOutlet : UserControl
     public NavigationOutlet()
     {
         InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            if (NavigationService is { } service)
+                SubscribeToNavigation(service);
+        };
+        Unloaded += (_, _) => UnsubscribeFromNavigation();
     }
 
     private static void OnNavigationServiceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -35,7 +41,7 @@ public partial class NavigationOutlet : UserControl
                 outlet.UnsubscribeFromNavigation();
             }
 
-            if (e.NewValue is NavigationService newService)
+            if (outlet.IsLoaded && e.NewValue is NavigationService newService)
             {
                 outlet.SubscribeToNavigation(newService);
             }
@@ -45,6 +51,7 @@ public partial class NavigationOutlet : UserControl
     private void UnsubscribeFromNavigation()
     {
         _viewSubscription?.Dispose();
+        _viewSubscription = null;
     }
 
     private void SubscribeToNavigation(NavigationService newService)
@@ -70,6 +77,8 @@ public partial class NavigationOutlet : UserControl
             if (args.Direction is NavigationDirection.Forward)
             {
                 await ContentHost.FadeOut();
+                if (cancellationToken.IsCancellationRequested)
+                    return;
                 ContentHost.Content = args.NewEntry.ViewModel;
                 await Task.WhenAll
                 (
@@ -84,6 +93,8 @@ public partial class NavigationOutlet : UserControl
                     ContentHost.FadeOut(),
                     ContentHost.TranslateY(offset, new AnimationOptions<double> { From = 0, Easing = new CubicEase { EasingMode = EasingMode.EaseIn } })
                 );
+                if (cancellationToken.IsCancellationRequested)
+                    return;
                 ContentHost.Content = args.NewEntry.ViewModel;
                 await Task.WhenAll
                 (
@@ -97,12 +108,16 @@ public partial class NavigationOutlet : UserControl
             if (args.Direction is NavigationDirection.Forward)
             {
                 await ContentHost.TranslateX(-offset, new AnimationOptions<double> { From = 0, Easing = new CubicEase { EasingMode = EasingMode.EaseIn } });
+                if (cancellationToken.IsCancellationRequested)
+                    return;
                 ContentHost.Content = args.NewEntry.ViewModel;
                 await ContentHost.TranslateX(0, new AnimationOptions<double> { From = offset * 2, Easing = new CubicEase { EasingMode = EasingMode.EaseOut } });
             }
             else
             {
                 await ContentHost.TranslateX(offset, new AnimationOptions<double> { From = 0, Easing = new CubicEase { EasingMode = EasingMode.EaseIn } });
+                if (cancellationToken.IsCancellationRequested)
+                    return;
                 ContentHost.Content = args.NewEntry.ViewModel;
                 await ContentHost.TranslateX(0, new AnimationOptions<double> { From = -offset, Easing = new CubicEase { EasingMode = EasingMode.EaseOut } });
             }

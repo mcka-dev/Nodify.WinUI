@@ -16,7 +16,7 @@
         Width="960">
 
     <Window.Resources>
-        <ResourceDictionary Source="/Settings/ApplicationSettingsDataTemplates.xaml" />
+        <ResourceDictionary Source="/Nodify.Workflow;component/Settings/ApplicationSettingsDataTemplates.xaml" />
     </Window.Resources>
 
     <WindowChrome.WindowChrome>

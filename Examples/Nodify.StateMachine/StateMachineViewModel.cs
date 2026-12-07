@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Linq;
-using System.Windows;
 
 namespace Nodify.StateMachine
 {
@@ -44,12 +43,12 @@ namespace Nodify.StateMachine
             OnCreateDefaultKeys();
             OnCreateDefaultNodes();
 
-            RenameStateCommand = new RequeryCommand(() => SelectedStates[0].IsRenaming = true, () => SelectedStates.Count == 1 && SelectedStates[0].IsEditable);
-            DisconnectStateCommand = new RequeryCommand<StateViewModel>(x => DisconnectState(x), x => !IsRunning && x.Transitions.Count > 0);
-            DisconnectSelectionCommand = new RequeryCommand(() => SelectedStates.ForEach(x => DisconnectState(x)), () => !IsRunning && SelectedStates.Count > 0 && Transitions.Count > 0);
-            DeleteSelectionCommand = new RequeryCommand(() => SelectedStates.ToList().ForEach(x => x.IsEditable.Then(() => States.Remove(x))), () => !IsRunning && (SelectedStates.Count > 1 || (SelectedStates.Count == 1 && SelectedStates[0].IsEditable)));
+            RenameStateCommand = new DelegateCommand(() => SelectedStates[0].IsRenaming = true, () => !IsRunning && SelectedStates.Count == 1 && SelectedStates[0].IsEditable);
+            DisconnectStateCommand = new DelegateCommand<StateViewModel>(x => DisconnectState(x), x => !IsRunning && x?.Transitions.Count > 0);
+            DisconnectSelectionCommand = new DelegateCommand(() => SelectedStates.ForEach(x => DisconnectState(x)), () => !IsRunning && SelectedStates.Count > 0 && Transitions.Count > 0);
+            DeleteSelectionCommand = new DelegateCommand(() => SelectedStates.ToList().ForEach(x => x.IsEditable.Then(() => States.Remove(x))), () => !IsRunning && SelectedStates.Any(x => x.IsEditable));
 
-            AddStateCommand = new RequeryCommand<Point>(p => States.Add(new StateViewModel
+            AddStateCommand = new DelegateCommand<Point>(p => States.Add(new StateViewModel
             {
                 Name = "New State",
                 IsRenaming = true,
@@ -63,10 +62,21 @@ namespace Nodify.StateMachine
                 Target = (StateViewModel)s.Target!
             }), s => !IsRunning && s.Source is StateViewModel source && s.Target is StateViewModel target && target != s.Source && target != States[0] && !source.Transitions.Contains(s.Target));
 
-            DeleteTransitionCommand = new RequeryCommand<TransitionViewModel>(t => Transitions.Remove(t), t => !IsRunning);
+            DeleteTransitionCommand = new DelegateCommand<TransitionViewModel>(t => Transitions.Remove(t), t => !IsRunning && t != null);
 
-            RunCommand = new RequeryCommand(() => IsRunning.Then(Runner.Stop).Else(Runner.Start), () => Transitions.Count > 0);
-            PauseCommand = new RequeryCommand(Runner.TogglePause, () => IsRunning);
+            RunCommand = new DelegateCommand(() => IsRunning.Then(Runner.Stop).Else(Runner.Start), () => IsRunning || Transitions.Count > 0);
+            PauseCommand = new DelegateCommand(Runner.TogglePause, () => IsRunning);
+            Runner.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName != nameof(Runner.State))
+                    return;
+                OnPropertyChanged(nameof(IsRunning));
+                OnPropertyChanged(nameof(IsPaused));
+                OnPropertyChanged(nameof(CanEdit));
+                RefreshCommands();
+            };
+            SelectedStates.CollectionChanged += (_, args) => RefreshCommands();
+            Transitions.CollectionChanged += (_, args) => RefreshCommands();
         }
 
         private NodifyObservableCollection<StateViewModel> _states = new NodifyObservableCollection<StateViewModel>();
@@ -106,6 +116,7 @@ namespace Nodify.StateMachine
 
         public bool IsRunning => Runner.State != MachineState.Stopped;
         public bool IsPaused => Runner.State == MachineState.Paused;
+        public bool CanEdit => !IsRunning;
 
         public TransitionViewModel PendingTransition { get; }
         public StateMachineRunnerViewModel Runner { get; }
@@ -120,6 +131,19 @@ namespace Nodify.StateMachine
         public INodifyCommand CreateTransitionCommand { get; }
         public INodifyCommand RunCommand { get; }
         public INodifyCommand PauseCommand { get; }
+
+        private void RefreshCommands()
+        {
+            RenameStateCommand.RaiseCanExecuteChanged();
+            DisconnectStateCommand.RaiseCanExecuteChanged();
+            DisconnectSelectionCommand.RaiseCanExecuteChanged();
+            DeleteSelectionCommand.RaiseCanExecuteChanged();
+            AddStateCommand.RaiseCanExecuteChanged();
+            CreateTransitionCommand.RaiseCanExecuteChanged();
+            DeleteTransitionCommand.RaiseCanExecuteChanged();
+            RunCommand.RaiseCanExecuteChanged();
+            PauseCommand.RaiseCanExecuteChanged();
+        }
 
         public void DisconnectState(StateViewModel state)
         {

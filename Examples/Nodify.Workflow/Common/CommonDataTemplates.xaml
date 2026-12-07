@@ -4,6 +4,10 @@
                     xmlns:ic="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
                     xmlns:shared="clr-namespace:Nodify;assembly=Nodify.Shared">
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Nodify.Workflow;component/Common/ControlStyles.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <DataTemplate DataType="{x:Type local:CommandViewModel}">
         <Button Style="{StaticResource ButtonStyle.Borderless}"
                 ToolTip="{Binding ToolTip.Value}"

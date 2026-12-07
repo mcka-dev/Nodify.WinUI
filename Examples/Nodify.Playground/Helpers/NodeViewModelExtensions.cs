@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Windows;
 
 namespace Nodify.Playground
 {
@@ -42,10 +41,9 @@ namespace Nodify.Playground
                 }
             }
 
-            var result = new Rect(minX - padding, minY - padding, maxX - minX + padding * 2, maxY - minY + padding * 2);
-            result.X = (int)result.X / gridCellSize * gridCellSize;
-            result.Y = (int)result.Y / gridCellSize * gridCellSize;
-            return result;
+            return new Rect((int)(minX - padding) / gridCellSize * gridCellSize,
+                            (int)(minY - padding) / gridCellSize * gridCellSize,
+                            maxX - minX + padding * 2, maxY - minY + padding * 2);
         }
 
         public static void AddRange<T>(this ICollection<T> col, IEnumerable<T> items)

@@ -1,0 +1,8 @@
+{
+  "version": "1.0",
+  "components": [
+    "Microsoft.NetCore.Component.DevelopmentTools",
+    "Microsoft.NetCore.Component.Runtime.10.0",
+    "Microsoft.VisualStudio.Workload.ManagedDesktop"
+  ]
+}

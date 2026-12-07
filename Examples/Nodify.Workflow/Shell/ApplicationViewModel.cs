@@ -1,16 +1,17 @@
 ﻿using FluentIcons.Common;
 using Nodify.Workflow.Common;
 using Nodify.Workflow.Designer;
-using Nodify.Workflow.Settings;
+using Nodify.Workflow.Navigation;
 using ObservableCollections;
 using R3;
-using System.Windows;
-using System.Windows.Media;
 
 namespace Nodify.Workflow.Shell;
 
-internal sealed class ApplicationViewModel
+internal sealed class ApplicationViewModel : IDisposable
 {
+    public const string RootRoute = "Release pipeline";
+    private readonly Dictionary<SubWorkflowDesignerViewModel, string> _routes = [];
+    private readonly CompositeDisposable _subscriptions = new();
     public string Title { get; } = "Workflow Designer";
 
     public ObservableList<SubWorkflowDesignerViewModel> Workflows { get; } = [];
@@ -18,6 +19,9 @@ internal sealed class ApplicationViewModel
     public BindableReactiveProperty<MainWorkflowDesignerViewModel> MainWorkflow { get; }
     public BindableReactiveProperty<SubWorkflowDesignerViewModel?> SelectedWorkflow { get; }
     public BindableReactiveProperty<bool> IsZenMode { get; } = new(false);
+    public NavigationService Navigation { get; }
+    public NavigationBreadcrumbsViewModel Breadcrumbs { get; }
+    public event Action? SettingsRequested;
 
     public CommandViewModel RunWorkflowCommand { get; }
     public CommandViewModel SaveChangesCommand { get; }
@@ -27,10 +31,23 @@ internal sealed class ApplicationViewModel
     public ApplicationViewModel()
     {
         MainWorkflow = new(new MainWorkflowDesignerViewModel());
+        Navigation = new(route => route == RootRoute ? MainWorkflow.Value : _routes.First(pair => pair.Value == route).Key);
+        Breadcrumbs = new(Navigation);
 
         CreateDefaultWorkflows();
 
-        SelectedWorkflow = new(Workflows[0]);
+        SelectedWorkflow = new(null);
+        Navigation.Navigate(RootRoute);
+        _subscriptions.Add(Navigation.CurrentView.Subscribe(view => SelectedWorkflow.Value = view as SubWorkflowDesignerViewModel));
+        _subscriptions.Add(SelectedWorkflow.Skip(1).Subscribe(workflow =>
+        {
+            if (ReferenceEquals(Navigation.CurrentView.Value, workflow ?? (object)MainWorkflow.Value))
+                return;
+            if (workflow == null)
+                Navigation.Navigate(RootRoute);
+            else
+                OpenWorkflow(workflow);
+        }));
 
         RunWorkflowCommand = new(new ReactiveCommand())
         {
@@ -57,9 +74,9 @@ internal sealed class ApplicationViewModel
             IconChecked = { Value = Icon.ArrowMinimize }
         };
 
-        ToggleZenModeCommand.IsChecked.Subscribe(value => IsZenMode.Value = value);
+        _subscriptions.Add(ToggleZenModeCommand.IsChecked.Subscribe(value => IsZenMode.Value = value));
 
-        OpenSettingsCommand = new(new ReactiveCommand(OpenAppSettingsDialog))
+        OpenSettingsCommand = new(new ReactiveCommand(_ => SettingsRequested?.Invoke()))
         {
             Icon = { Value = Icon.Settings },
             IconVariant = { Value = IconVariant.Filled },
@@ -67,17 +84,20 @@ internal sealed class ApplicationViewModel
         };
     }
 
-    private void OpenAppSettingsDialog(Unit unit)
+    public void OpenWorkflow(SubWorkflowDesignerViewModel workflow)
     {
-        var applicationSettings = new ApplicationSettingsViewModel(SelectedWorkflow.Value?.EditorGestures);
+        if (_routes.TryGetValue(workflow, out var route))
+            Navigation.Navigate(route, layer: 1, replace: Navigation.CanNavigateBack.Value);
+    }
 
-        var window = new ApplicationSettingsWindow
-        {
-            DataContext = applicationSettings,
-            Owner = Application.Current.MainWindow
-        };
-
-        window.ShowDialog();
+    public void Dispose()
+    {
+        _subscriptions.Dispose();
+        Breadcrumbs.Dispose();
+        Navigation.Clear();
+        MainWorkflow.Value.Dispose();
+        foreach (var workflow in Workflows)
+            workflow.Dispose();
     }
 
     private void CreateDefaultWorkflows()
@@ -92,23 +112,27 @@ internal sealed class ApplicationViewModel
 
         foreach (var workflow in Workflows)
         {
+            _routes.Add(workflow, $"{RootRoute}/{workflow.Name.Value}");
             workflow.OnPostInitialize();
         }
 
         var runTestsWorkflowStep = new WorkflowStepViewModel(runTestsWorkflow.Name.Value)
         {
+            OpenWorkflowCommand = new DelegateCommand(() => OpenWorkflow(runTestsWorkflow)),
             IconColor = { Value = Colors.LimeGreen },
             Position = { Value = new Point(130, 150) }
         };
 
         var buildLibraryWorkflowStep = new WorkflowStepViewModel(buildLibraryWorkflow.Name.Value)
         {
+            OpenWorkflowCommand = new DelegateCommand(() => OpenWorkflow(buildLibraryWorkflow)),
             IconColor = { Value = Colors.SteelBlue },
             Position = { Value = new Point(120, 300) }
         };
 
         var publishToNugetWorkflowStep = new WorkflowStepViewModel(publishToNugetWorkflow.Name.Value)
         {
+            OpenWorkflowCommand = new DelegateCommand(() => OpenWorkflow(publishToNugetWorkflow)),
             IconColor = { Value = Colors.Tomato },
             Position = { Value = new Point(85, 450) }
         };
@@ -119,7 +143,7 @@ internal sealed class ApplicationViewModel
 
         MainWorkflow.Value.Connections.Add(new WorkflowStepConnectionViewModel(runTestsWorkflowStep, buildLibraryWorkflowStep));
         MainWorkflow.Value.Connections.Add(new WorkflowStepConnectionViewModel(buildLibraryWorkflowStep, publishToNugetWorkflowStep));
-        MainWorkflow.Value.Name.Value = "Release pipeline";
+        MainWorkflow.Value.Name.Value = RootRoute;
 
         MainWorkflow.Value.OnPostInitialize();
     }

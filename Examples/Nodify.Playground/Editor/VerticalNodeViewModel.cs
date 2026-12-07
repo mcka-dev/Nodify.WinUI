@@ -1,6 +1,4 @@
-﻿using System.Windows.Controls;
-
-namespace Nodify.Playground
+﻿namespace Nodify.Playground
 {
     public class VerticalNodeViewModel : FlowNodeViewModel
     {

@@ -57,7 +57,8 @@ namespace Nodify.Playground
                 MaxInputCount = Settings.MaxConnectors,
                 MinOutputCount = Settings.MinConnectors,
                 MaxOutputCount = Settings.MaxConnectors,
-                GridSnap = EditorSettings.Instance.GridSpacing
+                GridSnap = EditorSettings.Instance.GridSpacing,
+                UseCustomConnectors = Settings.UseCustomConnectors
             });
 
             var verticalNodes = RandomNodesGenerator.GenerateNodes<VerticalNodeViewModel>(new NodesGeneratorSettings(minNodesByType)
@@ -68,7 +69,8 @@ namespace Nodify.Playground
                 MaxInputCount = Settings.MaxConnectors,
                 MinOutputCount = Settings.MinConnectors,
                 MaxOutputCount = Settings.MaxConnectors,
-                GridSnap = EditorSettings.Instance.GridSpacing
+                GridSnap = EditorSettings.Instance.GridSpacing,
+                UseCustomConnectors = Settings.UseCustomConnectors
             });
 
             GraphViewModel.Nodes.Clear();
@@ -106,7 +108,8 @@ namespace Nodify.Playground
                 MaxInputCount = Settings.MaxConnectors,
                 MinOutputCount = Settings.MinConnectors,
                 MaxOutputCount = Settings.MaxConnectors,
-                GridSnap = EditorSettings.Instance.GridSpacing
+                GridSnap = EditorSettings.Instance.GridSpacing,
+                UseCustomConnectors = Settings.UseCustomConnectors
             });
 
             GraphViewModel.Nodes.Clear();

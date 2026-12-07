@@ -1,6 +1,4 @@
-﻿using System.Windows;
-
-namespace Nodify.Playground
+﻿namespace Nodify.Playground
 {
     public class CommentNodeViewModel : NodeViewModel
     {

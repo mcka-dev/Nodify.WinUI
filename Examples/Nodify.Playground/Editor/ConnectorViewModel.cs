@@ -1,5 +1,4 @@
 ﻿using System.Linq;
-using System.Windows;
 
 namespace Nodify.Playground
 {
@@ -16,7 +15,7 @@ namespace Nodify.Playground
         Square,
     }
 
-    public class ConnectorViewModel : ObservableObject
+    public partial class ConnectorViewModel : ObservableObject
     {
         private string? _title;
         public string? Title
@@ -36,8 +35,14 @@ namespace Nodify.Playground
         public Point Anchor
         {
             get => _anchor;
-            set => SetProperty(ref _anchor, value);
+            set
+            {
+                if (SetProperty(ref _anchor, value))
+                    OnAnchorChanged();
+            }
         }
+
+        partial void OnAnchorChanged();
 
         private NodeViewModel _node = default!;
         public NodeViewModel Node

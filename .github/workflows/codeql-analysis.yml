@@ -2,11 +2,11 @@ name: "CodeQL"
 
 on:
   push:
-    branches: ["master", "release-v*"]
+    branches: ["WPF", "release-v*"]
     paths:
       - Nodify/**
   pull_request:
-    branches: ["master", "release-v*"]
+    branches: ["WPF", "release-v*"]
   schedule:
     - cron: "27 6 * * 2"
 

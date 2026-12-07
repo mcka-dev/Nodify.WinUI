@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace Nodify.StateMachine
 {
@@ -9,8 +10,7 @@ namespace Nodify.StateMachine
         private StateMachine? _stateMachine;
         private StateViewModel? _activeState;
         private TransitionViewModel? _activeTransition;
-        private readonly DebugBlackboardDecorator _debugger = new DebugBlackboardDecorator();
-        private readonly Blackboard _original = new Blackboard();
+        private CancellationTokenSource? _stopSource;
 
         protected StateMachineViewModel StateMachineViewModel { get; }
 
@@ -28,10 +28,16 @@ namespace Nodify.StateMachine
             protected set => SetProperty(ref _nodesVisited, value);
         }
 
+        private string? _errorMessage;
+        public string? ErrorMessage
+        {
+            get => _errorMessage;
+            private set => SetProperty(ref _errorMessage, value);
+        }
+
         public StateMachineRunnerViewModel(StateMachineViewModel stateMachineViewModel)
         {
             StateMachineViewModel = stateMachineViewModel;
-            _debugger.ValueChanged += OnBlackboardKeyValueChanged;
         }
 
         private void OnBlackboardKeyValueChanged(BlackboardKey key, object? newValue)
@@ -50,32 +56,77 @@ namespace Nodify.StateMachine
 
         public async void Start()
         {
-            NodesVisited = 0;
+            if (_stateMachine != null || StateMachineViewModel.States.Count == 0)
+                return;
 
-            _stateMachine = new StateMachine(StateMachineViewModel.States[0].Id, CreateStates(StateMachineViewModel.States), CreateBlackboard(StateMachineViewModel.Blackboard));
+            ErrorMessage = null;
+            using var stop = new CancellationTokenSource();
+            StateMachine? machine = null;
+            try
+            {
+                var board = CreateBlackboard(StateMachineViewModel.Blackboard);
+                var original = new Blackboard();
+                board.CopyTo(original);
+                var debugger = new DebugBlackboardDecorator(board);
+                var states = StateMachineViewModel.States;
+                machine = new StateMachine(states[0].Id, CreateStates(states, stop.Token), debugger);
+                machine.StateTransition += (from, to) =>
+                {
+                    if (ReferenceEquals(_stateMachine, machine))
+                        HandleStateTransition(from, to);
+                };
+                debugger.ValueChanged += (key, value) =>
+                {
+                    if (ReferenceEquals(_stateMachine, machine))
+                        OnBlackboardKeyValueChanged(key, value);
+                };
+                machine.StateChanged += newState =>
+                {
+                    if (!ReferenceEquals(_stateMachine, machine))
+                        return;
+                    if (newState == MachineState.Stopped)
+                    {
+                        SetActiveStateAndTransition(false);
+                        _activeState = null;
+                        _activeTransition = null;
+                        ResetBlackboardToOriginal(original);
+                        _stateMachine = null;
+                        _stopSource = null;
+                    }
+                    State = newState;
+                };
 
-            _stateMachine.StateTransition += HandleStateTransition;
-            _stateMachine.StateChanged += HandleStateChange;
-
-            await _stateMachine.Start();
+                _stateMachine = machine;
+                _stopSource = stop;
+                NodesVisited = 0;
+                await machine.Start();
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+            }
+            catch (Exception error)
+            {
+                if (!stop.IsCancellationRequested)
+                    ErrorMessage = error.GetBaseException().Message;
+            }
         }
 
         public void Stop()
         {
-            _stateMachine?.Stop();
-            _stateMachine = null;
+            var machine = _stateMachine;
+            _stopSource?.Cancel();
+            machine?.Stop();
         }
 
         private void HandleStateTransition(Guid from, Guid to)
         {
-            NodesVisited++;
-
             SetActiveStateAndTransition(false);
 
-            _activeTransition = StateMachineViewModel.Transitions.FirstOrDefault(t => t.Source.Id == from);
+            _activeTransition = StateMachineViewModel.Transitions.FirstOrDefault(t => t.Source.Id == from && t.Target.Id == to);
             _activeState = StateMachineViewModel.States.FirstOrDefault(st => st.Id == to);
 
             SetActiveStateAndTransition(true);
+            NodesVisited++;
         }
 
         private void SetActiveStateAndTransition(bool value)
@@ -91,24 +142,14 @@ namespace Nodify.StateMachine
             }
         }
 
-        private void HandleStateChange(MachineState newState)
-        {
-            if (newState == MachineState.Stopped)
-            {
-                SetActiveStateAndTransition(false);
-                ResetBlackboardToOriginal();
-            }
-
-            State = newState;
-        }
-
-        private void ResetBlackboardToOriginal()
+        private void ResetBlackboardToOriginal(Blackboard original)
         {
             var keys = StateMachineViewModel.Blackboard.Keys;
             for (int i = 0; i < keys.Count; i++)
             {
                 var key = keys[i];
-                key.Value = _original.GetObject(key.Name);
+                if (original.HasKey(key.Name))
+                    key.Value = original.GetObject(key.Name);
             }
         }
 
@@ -128,10 +169,10 @@ namespace Nodify.StateMachine
 
         #region Initialize State Machine
 
-        private IEnumerable<State> CreateStates(IEnumerable<StateViewModel> states)
-            => states.Select(s => new DebugStateDecorator(new State(s.Id, CreateTransitions(s), CreateAction(s.Action))));
+        private IEnumerable<State> CreateStates(IEnumerable<StateViewModel> states, CancellationToken stopToken)
+            => states.Select(s => new DebugStateDecorator(new State(s.Id, CreateTransitions(s, stopToken), CreateAction(s.Action)), stopToken));
 
-        private IEnumerable<Transition> CreateTransitions(StateViewModel state)
+        private IEnumerable<Transition> CreateTransitions(StateViewModel state, CancellationToken stopToken)
         {
             var transitions = StateMachineViewModel.Transitions.Where(t => t.Source == state).ToList();
             var result = new List<Transition>(transitions.Count);
@@ -140,7 +181,7 @@ namespace Nodify.StateMachine
             {
                 var transition = transitions[i];
                 var tr = new Transition(transition.Source.Id, transition.Target.Id, CreateCondition(transition.Condition));
-                result.Add(new DebugTransitionDecorator(tr));
+                result.Add(new DebugTransitionDecorator(tr, stopToken));
             }
 
             return result;
@@ -191,7 +232,7 @@ namespace Nodify.StateMachine
 
                     if (prop?.CanWrite ?? false)
                     {
-                        prop.SetValue(instance, key);
+                        prop.SetValue(instance, prop.PropertyType == typeof(BlackboardKey) ? (object)key.Key : key);
                     }
                 }
             }
@@ -209,10 +250,7 @@ namespace Nodify.StateMachine
                 }
             }
 
-            result.CopyTo(_original);
-
-            _debugger.Attach(result);
-            return _debugger;
+            return result;
         }
 
         private BlackboardProperty CreateActionValue(BlackboardKeyViewModel key)

@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.Windows.Controls.Orientation" Alias="Orientation" />
+    <Using Include="System.Windows.Point" Alias="Point" />
+    <Using Include="System.Windows.Rect" Alias="Rect" />
+    <Using Include="System.Windows.Size" Alias="Size" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UsePublishedNodify)' != 'true'">
+    <ProjectReference Include="../../Nodify/Nodify.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Examples/Nodify.Shared/Nodify.Shared.csproj" />
+    <ProjectReference Include="../../Examples/Nodify.Workflow/Nodify.Workflow.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UsePublishedNodify)' == 'true'">
+    <PackageReference Include="Nodify" Version="7.3.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../AlignmentScenario.cs" Link="AlignmentScenario.cs" />
+    <Compile Include="../ConnectionGeometryScenario.cs" Link="ConnectionGeometryScenario.cs" />
+    <Compile Include="../ContractScenario.cs" Link="ContractScenario.cs" />
+    <Compile Include="../GroupingScenario.cs" Link="GroupingScenario.cs" />
+    <Compile Include="../ItemInteractionScenario.cs" Link="ItemInteractionScenario.cs" />
+    <Compile Include="../PlaygroundScenario.cs" Link="PlaygroundScenario.cs" />
+    <Compile Include="../PushScenario.cs" Link="PushScenario.cs" />
+    <Compile Include="../ShapesScenario.cs" Link="ShapesScenario.cs" />
+    <Compile Include="../StateMachineScenario.cs" Link="StateMachineScenario.cs" />
+    <Compile Include="../ViewportScenario.cs" Link="ViewportScenario.cs" />
+    <Compile Include="../WorkflowScenario.cs" Link="WorkflowScenario.cs" />
+    <!-- Compile the original Calculator model against both baselines. Its executable references the checkout directly. -->
+    <Compile Include="../../Examples/Nodify.Calculator/*ViewModel.cs;../../Examples/Nodify.Calculator/OperationsExtensions.cs"
+             Link="Calculator/%(Filename)%(Extension)" />
+    <Compile Include="../../Examples/Nodify.Calculator/Operations/*.cs" Link="Calculator/Operations/%(Filename)%(Extension)" />
+    <Compile Include="../../Examples/Nodify.Shapes/Canvas/**/*.cs"
+             Exclude="../../Examples/Nodify.Shapes/Canvas/CanvasView.xaml.cs"
+             Link="Shapes/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Examples/Nodify.Shapes/Controls/ResizableContainer.cs" Link="Shapes/ResizableContainer.cs" />
+    <Compile Include="../../Examples/Nodify.StateMachine/*ViewModel.cs;../../Examples/Nodify.StateMachine/Helpers/*.cs"
+             Link="StateMachine/%(Filename)%(Extension)" />
+    <Compile Include="../../Examples/Nodify.StateMachine/Runner/**/*.cs" Link="StateMachine/Runner/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Examples/Nodify.Playground/Editor/*.cs"
+             Exclude="../../Examples/Nodify.Playground/Editor/NodifyEditorView.xaml.cs"
+             Link="Playground/Editor/%(Filename)%(Extension)" />
+    <Compile Include="../../Examples/Nodify.Playground/Helpers/NodeViewModelExtensions.cs" Link="Playground/NodeViewModelExtensions.cs" />
+    <Compile Include="../../Examples/Nodify.Playground/*Settings.cs;../../Examples/Nodify.Playground/*SettingViewModel.cs;../../Examples/Nodify.Playground/EditorInputMode.cs;../../Examples/Nodify.Playground/PointEditor.cs"
+             Link="Playground/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.275" PrivateAssets="all" />
+    <PackageReference Include="StringMath" Version="4.1.3" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

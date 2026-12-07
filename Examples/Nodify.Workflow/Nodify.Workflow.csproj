@@ -6,7 +6,19 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.Windows.Media.Color" Alias="Color" />
+    <Using Include="System.Windows.Media.Colors" Alias="Colors" />
+    <Using Include="System.Windows.Input.KeyGesture" Alias="KeyGesture" />
+    <Using Include="System.Windows.Input.ModifierKeys" Alias="ModifierKeys" />
+    <Using Include="System.Windows.Input.MouseAction" Alias="MouseAction" />
+    <Using Include="System.Windows.Point" Alias="Point" />
+    <Using Include="System.Windows.Size" Alias="Size" />
+    <Using Include="System.Windows.Input.Key" Alias="SystemKey" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="FluentIcons.Wpf" Version="2.0.320" />
@@ -16,8 +28,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Nodify\Nodify.csproj" />
+    <ProjectReference Include="..\..\Nodify\Nodify.csproj" Condition="'$(UsePublishedNodify)' != 'true'" />
+    <PackageReference Include="Nodify" Version="7.3.0" Condition="'$(UsePublishedNodify)' == 'true'" />
     <ProjectReference Include="..\Nodify.Shared\Nodify.Shared.csproj" />
+    <InternalsVisibleTo Include="Nodify.Wpf.ContractTests" />
   </ItemGroup>
 
 </Project>

@@ -1,8 +1,6 @@
 ﻿using MouseGesture = Nodify.Interactivity.MouseGesture;
-using System.Windows.Input;
 using Nodify.Interactivity;
 using R3;
-using SystemKey = System.Windows.Input.Key;
 
 namespace Nodify.Workflow.Settings
 {
@@ -13,6 +11,8 @@ namespace Nodify.Workflow.Settings
 
     internal class KeyGestureSelectorViewModel : GestureSelectorViewModel
     {
+        private bool _updating;
+        private readonly bool _allowRepeatingCombo;
         public BindableReactiveProperty<ModifierKeys> Modifier { get; } = new();
         public BindableReactiveProperty<SystemKey> Key { get; } = new();
         public BindableReactiveProperty<SystemKey> ComboTriggerKey { get; } = new();
@@ -34,17 +34,38 @@ namespace Nodify.Workflow.Settings
             };
 
             ComboTriggerKey.Value = gestureRef.Value is KeyComboGesture comboGesture ? comboGesture.TriggerKey : SystemKey.None;
+            _allowRepeatingCombo = gestureRef.Value is KeyComboGesture { AllowRepeatingComboKey: true };
 
-            Key.Subscribe(key => gestureRef.Value = ComboTriggerKey.Value is SystemKey.None ? new KeyGesture(key, Modifier.Value) : new KeyComboGesture(key, ComboTriggerKey.Value, Modifier.Value));
-            Modifier.Subscribe(modifier => gestureRef.Value = ComboTriggerKey.Value is SystemKey.None ? new KeyGesture(Key.Value, modifier) : new KeyComboGesture(Key.Value, ComboTriggerKey.Value, modifier));
+            Key.Skip(1).Subscribe(_ => Apply());
+            Modifier.Skip(1).Subscribe(_ => Apply());
+            ComboTriggerKey.Skip(1).Subscribe(_ => Apply());
+        }
 
-            ComboTriggerKey.Subscribe(triggerKey =>
+        public void SetShortcut(SystemKey key, ModifierKeys modifiers)
+        {
+            _updating = true;
+            try
             {
-                if (triggerKey != SystemKey.None)
-                {
-                    gestureRef.Value = new KeyComboGesture(triggerKey, Key.Value, Modifier.Value);
-                }
-            });
+                Key.Value = key;
+                Modifier.Value = modifiers;
+            }
+            finally
+            {
+                _updating = false;
+            }
+            Apply();
+        }
+
+        private void Apply()
+        {
+            if (_updating)
+                return;
+            if (Key.Value == SystemKey.None)
+                GestureRef.Unbind();
+            else
+                GestureRef.Value = ComboTriggerKey.Value == SystemKey.None
+                    ? new KeyGesture(Key.Value, Modifier.Value)
+                    : new KeyComboGesture(ComboTriggerKey.Value, Key.Value, Modifier.Value) { AllowRepeatingComboKey = _allowRepeatingCombo };
         }
     }
 
@@ -66,15 +87,13 @@ namespace Nodify.Workflow.Settings
         public BindableReactiveProperty<ModifierKeys> Modifier { get; } = new();
 
         public BindableReactiveProperty<SystemKey> Key { get; } = new();
+        public BindableReactiveProperty<MouseAction> Button { get; } = new();
+        private readonly bool _ignoreModifierKeysOnRelease;
 
         public MouseAction SelectedMouseAction
         {
-            get => field;
-            set
-            {
-                field = value;
-                GestureRef.Value = new MouseGesture(value, Modifier.Value, Key.Value);
-            }
+            get => Button.Value;
+            set => Button.Value = value;
         }
 
         public static MouseActionViewModel[] AvailableOptions { get; } =
@@ -86,28 +105,25 @@ namespace Nodify.Workflow.Settings
 
         public MouseGestureSelectorViewModel(InputGestureRef gestureRef) : base(gestureRef)
         {
-            Modifier.Value = gestureRef.Value switch
+            var mouse = gestureRef.Value switch
             {
-                MouseGesture mouseGesture => mouseGesture.Modifiers,
-                System.Windows.Input.MouseGesture sysMouseGesture => sysMouseGesture.Modifiers,
-                MultiGesture multiGesture => multiGesture.Gestures.OfType<MouseGesture>().FirstOrDefault()?.Modifiers ?? ModifierKeys.None,
-                _ => ModifierKeys.None
+                MouseGesture gesture => gesture,
+                MultiGesture multi => multi.Gestures.OfType<MouseGesture>().FirstOrDefault(),
+                _ => null
             };
-
-            Key.Value = gestureRef.Value switch
-            {
-                MouseGesture mouseGesture => mouseGesture.Key,
-                MultiGesture multiGesture => multiGesture.Gestures.OfType<MouseGesture>().FirstOrDefault()?.Key ?? SystemKey.None,
-                _ => SystemKey.None
-            };
-
-            SelectedMouseAction = gestureRef.Value switch
-            {
-                MouseGesture mouseGesture => mouseGesture.MouseAction,
-                System.Windows.Input.MouseGesture sysMouseGesture => sysMouseGesture.MouseAction,
-                MultiGesture multiGesture => multiGesture.Gestures.OfType<MouseGesture>().FirstOrDefault()?.MouseAction ?? MouseAction.None,
-                _ => MouseAction.None
-            };
+            Key.Value = mouse?.Key ?? SystemKey.None;
+            _ignoreModifierKeysOnRelease = mouse?.IgnoreModifierKeysOnRelease == true;
+            var native = gestureRef.Value as System.Windows.Input.MouseGesture;
+            Modifier.Value = mouse?.Modifiers ?? native?.Modifiers ?? ModifierKeys.None;
+            Button.Value = mouse?.MouseAction ?? native?.MouseAction ?? MouseAction.None;
+            Button.Skip(1).Subscribe(_ => Apply());
+            Key.Skip(1).Subscribe(_ => Apply());
+            Modifier.Skip(1).Subscribe(_ => Apply());
         }
+
+        private void Apply() => GestureRef.Value = new MouseGesture(Button.Value, Modifier.Value, Key.Value)
+        {
+            IgnoreModifierKeysOnRelease = _ignoreModifierKeysOnRelease
+        };
     }
 }

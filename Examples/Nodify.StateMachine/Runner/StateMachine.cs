@@ -23,7 +23,9 @@ namespace Nodify.StateMachine
         public MachineState? State { get; private set; }
         public Blackboard Blackboard { get; } = new Blackboard();
 
-        // param = aborted
+        private TaskCompletionSource<bool>? _resume;
+        private bool _executing;
+
         public event StateChangedEventHandler? StateChanged;
         public event StateTransitionEventHandler? StateTransition;
 
@@ -46,36 +48,46 @@ namespace Nodify.StateMachine
 
         public async Task Start()
         {
-            if (ChangeState(MachineState.Running))
+            if (_executing)
+                return;
+
+            _executing = true;
+            try
             {
+                ChangeState(MachineState.Running);
+                if (State == MachineState.Stopped)
+                    return;
                 // Skip root state
-                State? previous = Root;
+                State previous = Root;
                 State? current = await GetNext(Root);
 
                 while (State != MachineState.Stopped && current != null)
                 {
-                    if (State == MachineState.Paused)
-                    {
-                        await Task.Delay(10);
-                    }
-                    else
-                    {
-                        StateTransition?.Invoke(previous.Id, current.Id);
-                        previous = current;
+                    while (State == MachineState.Paused)
+                        await _resume!.Task;
+                    if (State != MachineState.Running)
+                        break;
 
-                        await current.Activate(Blackboard);
+                    StateTransition?.Invoke(previous.Id, current.Id);
+                    previous = current;
+                    if (State == MachineState.Stopped)
+                        break;
+                    await current.Activate(Blackboard);
+                    if (State != MachineState.Stopped)
                         current = await GetNext(current);
-                    }
                 }
-
-                ChangeState(MachineState.Stopped);
+            }
+            finally
+            {
+                _executing = false;
+                Stop();
             }
         }
 
         private async Task<State?> GetNext(State current)
         {
             var transitions = current.Transitions;
-            for (int i = 0; i < transitions.Count; i++)
+            for (int i = 0; i < transitions.Count && State != MachineState.Stopped; i++)
             {
                 var transition = transitions[i];
                 if (_states.TryGetValue(transition.To, out var result) && await transition.CanActivate(Blackboard))
@@ -88,24 +100,43 @@ namespace Nodify.StateMachine
         }
 
         public void Stop()
-            => ChangeState(MachineState.Stopped);
+        {
+            if (State == MachineState.Running || State == MachineState.Paused)
+                LeavePause(MachineState.Stopped);
+        }
 
         public void Pause()
-            => ChangeState(MachineState.Paused);
+        {
+            if (State != MachineState.Running)
+                return;
+            _resume = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ChangeState(MachineState.Paused);
+        }
 
         public void Unpause()
-            => ChangeState(MachineState.Running);
-
-        private bool ChangeState(MachineState newState)
         {
-            if (newState == MachineState.Running || (State != null && State != newState))
-            {
-                State = newState;
-                StateChanged?.Invoke(newState);
-                return true;
-            }
+            if (State == MachineState.Paused)
+                LeavePause(MachineState.Running);
+        }
 
-            return false;
+        private void LeavePause(MachineState state)
+        {
+            var resume = _resume;
+            _resume = null;
+            try
+            {
+                ChangeState(state);
+            }
+            finally
+            {
+                resume?.TrySetResult(true);
+            }
+        }
+
+        private void ChangeState(MachineState state)
+        {
+            State = state;
+            StateChanged?.Invoke(state);
         }
     }
 }

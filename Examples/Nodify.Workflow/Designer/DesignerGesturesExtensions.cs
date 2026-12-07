@@ -1,5 +1,4 @@
 ﻿using Nodify.Interactivity;
-using System.Windows.Input;
 
 namespace Nodify.Workflow.Designer;
 
@@ -33,4 +32,5 @@ internal static class DesignerGesturesExtensions
             new Interactivity.MouseGesture(MouseAction.RightClick),
             new Interactivity.MouseGesture(MouseAction.MiddleClick));
     }
+
 }

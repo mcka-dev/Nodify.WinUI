@@ -1,7 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Nodify.Workflow.Common;
+using Nodify.Workflow.Settings;
 using Nodify.Workflow.Shell;
 using R3;
 
@@ -18,6 +21,7 @@ public partial class MainWindow
     private double _lastMainWorkflowWidth = _defaultMainWorkflowWidth;
     private bool _isZenMode;
     private bool _hasSelectedWorkflow;
+    private readonly CompositeDisposable _subscriptions = new();
 
     static MainWindow()
     {
@@ -30,14 +34,41 @@ public partial class MainWindow
 
         StateChanged += UpdateMainWindowVisuals;
         Loaded += OnLoaded;
+        Closed += OnClosed;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (DataContext is ApplicationViewModel viewModel)
         {
-            viewModel.IsZenMode.Subscribe(OnZenModeChanged);
-            viewModel.SelectedWorkflow.Subscribe(OnSelectedWorkflowChanged);
+            _subscriptions.Add(viewModel.IsZenMode.Subscribe(OnZenModeChanged));
+            _subscriptions.Add(viewModel.SelectedWorkflow.Subscribe(OnSelectedWorkflowChanged));
+            viewModel.SettingsRequested += OpenApplicationSettings;
+        }
+    }
+
+    private void OnClosed(object? sender, EventArgs args)
+    {
+        _subscriptions.Dispose();
+        if (DataContext is ApplicationViewModel viewModel)
+        {
+            viewModel.SettingsRequested -= OpenApplicationSettings;
+            viewModel.Dispose();
+        }
+    }
+
+    private void OpenApplicationSettings()
+    {
+        if (DataContext is not ApplicationViewModel viewModel)
+            return;
+
+        var target = Keyboard.FocusedElement as UIElement ?? FocusManager.GetFocusedElement(this) as UIElement;
+        using var settings = new ApplicationSettingsViewModel(viewModel.SelectedWorkflow.Value?.EditorGestures);
+        new ApplicationSettingsWindow { DataContext = settings, Owner = this }.ShowDialog();
+        if (target is { IsVisible: true, IsEnabled: true, Focusable: true } && IsVisible)
+        {
+            FocusManager.SetFocusedElement(this, target);
+            Dispatcher.BeginInvoke(() => Keyboard.Focus(target), DispatcherPriority.Input);
         }
     }
 

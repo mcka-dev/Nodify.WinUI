@@ -6,6 +6,9 @@ namespace Nodify.StateMachine
     {
         // Cache the key and the input value so we can restore them when swapping input types
         private readonly Dictionary<bool, object?> _values = new Dictionary<bool, object?>();
+        private static readonly object DefaultBoolean = false;
+        private static readonly object DefaultInteger = 0;
+        private static readonly object DefaultDouble = 0d;
 
         public string? PropertyName { get; set; }
 
@@ -35,7 +38,7 @@ namespace Nodify.StateMachine
             }
         }
 
-        private object? _value = BoxValue.False;
+        private object? _value = DefaultBoolean;
         public object? Value
         {
             get => _value;
@@ -96,9 +99,9 @@ namespace Nodify.StateMachine
         public static object? GetDefaultValue(BlackboardKeyType type)
             => type switch
             {
-                BlackboardKeyType.Boolean => BoxValue.False,
-                BlackboardKeyType.Integer => BoxValue.Int0,
-                BlackboardKeyType.Double => BoxValue.Double0,
+                BlackboardKeyType.Boolean => DefaultBoolean,
+                BlackboardKeyType.Integer => DefaultInteger,
+                BlackboardKeyType.Double => DefaultDouble,
                 BlackboardKeyType.String => null,
                 BlackboardKeyType.Object => null,
                 _ => null

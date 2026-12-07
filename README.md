@@ -1,5 +1,4 @@
-
-# Nodify <img src="https://user-images.githubusercontent.com/12727904/195416464-cbe7e3be-a372-4a17-a4be-a868059b9d7e.png" width="120px" alt="Nodify" align="right">
+# Nodify.WPF <img src="icon.png" width="96" alt="Nodify logo" align="right">
 
 [![NuGet](https://img.shields.io/nuget/v/Nodify?style=for-the-badge&logo=nuget&label=release)](https://www.nuget.org/packages/Nodify/)
 [![NuGet](https://img.shields.io/nuget/dt/Nodify?label=downloads&style=for-the-badge&logo=nuget)](https://www.nuget.org/packages/Nodify)
@@ -10,6 +9,15 @@
 
 > [!TIP]
 > There is now a fantastic Avalonia port available! You can check it out [here](https://github.com/BAndysc/nodify-avalonia). Huge thanks to [BAndysc](https://github.com/BAndysc) who made this possible!
+
+## Build and run
+
+Use the .NET 10 SDK on Windows. The library and examples target `net10.0-windows`.
+
+```powershell
+dotnet build Nodify.sln -c Release
+dotnet run --project Examples/Nodify.Playground/Nodify.Playground.csproj -c Release --no-build
+```
 
 ## 🚀 Examples of node-based applications
 

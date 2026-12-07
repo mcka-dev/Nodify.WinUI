@@ -1,6 +1,4 @@
-﻿using System.Windows.Controls;
-
-namespace Nodify.Playground
+﻿namespace Nodify.Playground
 {
     public class PendingConnectionViewModel : ObservableObject
     {
@@ -53,7 +51,7 @@ namespace Nodify.Playground
 
         protected virtual void OnPreviewTargetChanged()
         {
-            bool canConnect = PreviewTarget != null && Graph.Schema.CanAddConnection(Source!, PreviewTarget);
+            bool canConnect = Source != null && PreviewTarget != null && Graph.Schema.CanAddConnection(Source, PreviewTarget);
             PreviewText = PreviewTarget switch
             {
                 ConnectorViewModel con when con == Source => $"Can't connect to self",

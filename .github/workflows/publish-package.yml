@@ -15,10 +15,10 @@ jobs:
       - name: Setup .NET Core
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "9.0.x"
+          dotnet-version: "10.0.x"
       - name: Install dependencies
-        run: dotnet restore
+        run: dotnet restore Nodify.sln
       - name: Build
-        run: dotnet build --configuration Release --no-restore
+        run: dotnet build Nodify.sln --configuration Release --no-restore
       - name: Publish the package
         run: dotnet nuget push "*/bin/Release/*.nupkg" -k ${{ secrets.NUGET_KEY }} -s https://api.nuget.org/v3/index.json

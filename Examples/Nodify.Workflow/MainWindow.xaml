@@ -7,6 +7,7 @@
         xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
         xmlns:nodify="https://miroiu.github.io/nodify"
         xmlns:shell="clr-namespace:Nodify.Workflow.Shell"
+        xmlns:nav="clr-namespace:Nodify.Workflow.Navigation"
         xmlns:shared="clr-namespace:Nodify;assembly=Nodify.Shared"
         mc:Ignorable="d"
         WindowStartupLocation="CenterScreen"
@@ -21,7 +22,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Designer/WorkflowDataTemplates.xaml" />
+                <ResourceDictionary Source="/Nodify.Workflow;component/Designer/WorkflowDataTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <Style x:Key="AnimatedPanelStyle"
@@ -65,13 +66,39 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <shell:TitleBar Grid.Row="0" />
 
+        <StackPanel
+            Grid.Row="1"
+            Margin="12,4"
+            Orientation="Horizontal">
+            <Button
+                Margin="0,0,8,0"
+                Command="{Binding Navigation.NavigateBackCommand}"
+                Content="Back" />
+            <ItemsControl ItemsSource="{Binding Breadcrumbs.Breadcrumbs}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type nav:NavigationBreadcrumbViewModel}">
+                        <Button
+                            Margin="0,0,4,0"
+                            Command="{Binding Command}"
+                            Content="{Binding RouteKey}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
         <Grid Margin="12"
-              Grid.Row="1">
+              Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="WorkflowsPanelColumn"
                                   Width="220" />

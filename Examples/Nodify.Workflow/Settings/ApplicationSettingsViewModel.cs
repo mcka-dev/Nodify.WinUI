@@ -7,8 +7,9 @@ using R3;
 
 namespace Nodify.Workflow.Settings;
 
-internal sealed class ApplicationSettingsViewModel
+internal sealed class ApplicationSettingsViewModel : IDisposable
 {
+    private readonly IDisposable _selectedCategorySubscription;
     public EditorGestures? EditorGestures { get; }
 
     public NavigationService NavigationService { get; }
@@ -76,9 +77,9 @@ internal sealed class ApplicationSettingsViewModel
         SettingsList.Add(new SettingsEntryViewModel("Appearance", Icon.Color));
         SettingsList.Add(new SettingsEntryViewModel("About", Icon.Info));
 
-        SelectedCategory = new(SettingsList[1]);
+        SelectedCategory = new(SettingsList[EditorGestures != null ? 1 : 0]);
 
-        SelectedCategory.Subscribe(category =>
+        _selectedCategorySubscription = SelectedCategory.Subscribe(category =>
         {
             if (category != null)
             {
@@ -91,6 +92,14 @@ internal sealed class ApplicationSettingsViewModel
             Icon = { Value = Icon.ArrowLeft },
             ToolTip = { Value = "Back" }
         };
+    }
+
+    public void Dispose()
+    {
+        _selectedCategorySubscription.Dispose();
+        Breadcrumbs.Dispose();
+        NavigationService.Clear();
+        NavigateBackCommand.Command.Dispose();
     }
 }
 

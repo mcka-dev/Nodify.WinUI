@@ -3,40 +3,67 @@ using Nodify.Interactivity;
 using Nodify.Workflow.Common;
 using ObservableCollections;
 using R3;
-using System.Windows;
-using System.Windows.Input;
 
 namespace Nodify.Workflow.Designer;
 
-public interface IViewportSizeAware
-{
-    abstract static BindableReactiveProperty<Size> ViewportSize { get; }
-}
-
-internal abstract class WorkflowDesignerViewModel<T>
-    where T : IViewportSizeAware
+internal abstract class WorkflowDesignerViewModel : IDisposable
 {
     public BindableReactiveProperty<string> Name { get; }
-    public ClampedViewportProperty<T> ViewportPosition { get; }
+    public ClampedViewportProperty ViewportPosition { get; }
+    public BindableReactiveProperty<Size> ViewportSize { get; } = new();
+    public BindableReactiveProperty<double> ViewportZoom { get; } = new(1d);
 
     public ObservableList<WorkflowStepViewModel> Steps { get; } = [];
     public ObservableList<WorkflowStepConnectionViewModel> Connections { get; } = [];
+    public NotifyCollectionChangedSynchronizedViewList<WorkflowStepViewModel> StepItems { get; }
+    public NotifyCollectionChangedSynchronizedViewList<WorkflowStepConnectionViewModel> ConnectionItems { get; }
 
     public BindableReactiveProperty<WorkflowStepViewModel?> SelectedStep { get; } = new(null);
 
     public EditorGestures EditorGestures { get; } = new();
+    protected CompositeDisposable Subscriptions { get; } = new();
+    private bool _initialized;
 
     public WorkflowDesignerViewModel()
     {
         Name = new BindableReactiveProperty<string>(string.Empty);
-        ViewportPosition = new ClampedViewportProperty<T>(Steps);
+        ViewportPosition = new ClampedViewportProperty(Steps, ViewportSize);
+        StepItems = Steps.ToWritableNotifyCollectionChanged();
+        ConnectionItems = Connections.ToWritableNotifyCollectionChanged();
 
         ConfigureDefaultGestures();
     }
 
     public virtual void OnPostInitialize()
     {
+        if (_initialized)
+            return;
+        _initialized = true;
         ViewportPosition.ObserveStepChanges();
+        Subscriptions.Add(Steps.ObserveRemove().Subscribe(change =>
+        {
+            var step = change.Value;
+            if (Steps.Contains(step))
+                return;
+            for (int i = Connections.Count - 1; i >= 0; i--)
+                if (ReferenceEquals(Connections[i].From, step) || ReferenceEquals(Connections[i].To, step))
+                    Connections.RemoveAt(i);
+            if (ReferenceEquals(SelectedStep.Value, step))
+                SelectedStep.Value = null;
+        }));
+        Subscriptions.Add(Steps.ObserveClear().Subscribe(_ =>
+        {
+            Connections.Clear();
+            SelectedStep.Value = null;
+        }));
+    }
+
+    public void Dispose()
+    {
+        Subscriptions.Dispose();
+        ViewportPosition.StopObserving();
+        StepItems.Dispose();
+        ConnectionItems.Dispose();
     }
 
     protected virtual void ConfigureDefaultGestures()
@@ -46,10 +73,8 @@ internal abstract class WorkflowDesignerViewModel<T>
     }
 }
 
-internal sealed class MainWorkflowDesignerViewModel
-    : WorkflowDesignerViewModel<MainWorkflowDesignerViewModel>, IViewportSizeAware
+internal sealed class MainWorkflowDesignerViewModel : WorkflowDesignerViewModel
 {
-    public static BindableReactiveProperty<Size> ViewportSize { get; } = new();
 
     protected override void ConfigureDefaultGestures()
     {
@@ -59,13 +84,12 @@ internal sealed class MainWorkflowDesignerViewModel
     }
 }
 
-internal sealed class SubWorkflowDesignerViewModel : WorkflowDesignerViewModel<SubWorkflowDesignerViewModel>, IViewportSizeAware
+internal sealed class SubWorkflowDesignerViewModel : WorkflowDesignerViewModel
 {
     private readonly EditorGestures _backupGestures = new();
 
-    public static BindableReactiveProperty<Size> ViewportSize { get; } = new();
-
     public ToggleCommandViewModel LockViewCommand { get; }
+    public INodifyCommand RemoveStepCommand { get; }
 
     public SubWorkflowDesignerViewModel()
     {
@@ -74,8 +98,14 @@ internal sealed class SubWorkflowDesignerViewModel : WorkflowDesignerViewModel<S
             Icon = { Value = Icon.LockOpen },
             IconChecked = { Value = Icon.LockClosed },
         };
+        RemoveStepCommand = new DelegateCommand(() =>
+        {
+            if (!LockViewCommand.IsChecked.Value && SelectedStep.Value is { } step)
+                Steps.Remove(step);
+        }, () => !LockViewCommand.IsChecked.Value && SelectedStep.Value != null);
+        Subscriptions.Add(SelectedStep.Skip(1).Subscribe(_ => RemoveStepCommand.RaiseCanExecuteChanged()));
 
-        LockViewCommand.IsChecked.Subscribe(value =>
+        Subscriptions.Add(LockViewCommand.IsChecked.Skip(1).Subscribe(value =>
         {
             if (value)
             {
@@ -90,16 +120,12 @@ internal sealed class SubWorkflowDesignerViewModel : WorkflowDesignerViewModel<S
 
                 EditorGestures.Apply(_backupGestures);
             }
-        });
+            RemoveStepCommand.RaiseCanExecuteChanged();
+        }));
+        LockViewCommand.ToolTip.Value = "Lock editing";
+        ViewportPosition.EdgePadding = 200;
 
         ConfigureDefaultGestures();
-    }
-
-    public override void OnPostInitialize()
-    {
-        base.OnPostInitialize();
-
-        ViewportPosition.EdgePadding = 200;
     }
 
     protected override void ConfigureDefaultGestures()

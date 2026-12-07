@@ -156,13 +156,14 @@
                           CanContentScroll="True"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Auto">
-                <nodify:NodifyEditor x:Name="Editor"
-                                     ItemsSource="{Binding Steps}"
+                <local:WorkflowEditor x:Name="Editor"
+                                     ItemsSource="{Binding StepItems}"
                                      SelectedItem="{Binding SelectedStep.Value, Mode=TwoWay}"
-                                     Connections="{Binding Connections}"
+                                     Connections="{Binding ConnectionItems}"
                                      InputGestures="{Binding EditorGestures}"
                                      ViewportLocation="{Binding ViewportPosition.Value, Mode=TwoWay}"
-                                     ViewportSize="{Binding Value, Source={x:Static local:SubWorkflowDesignerViewModel.ViewportSize}, Mode=OneWayToSource}"
+                                     ViewportZoom="{Binding ViewportZoom.Value, Mode=TwoWay}"
+                                     ViewportSize="{Binding ViewportSize.Value, Mode=OneWayToSource}"
                                      ItemTemplate="{StaticResource SubWorkflowStepTemplate}"
                                      CuttingLineStyle="{StaticResource CuttingLineStyle}"
                                      PushedAreaStyle="{StaticResource PushedAreaStyle}"
@@ -192,7 +193,7 @@
                                     Value="{DynamicResource AccentFillColorTertiaryBrush}" />
                         </Style>
                     </nodify:NodifyEditor.Resources>
-                </nodify:NodifyEditor>
+                </local:WorkflowEditor>
             </ScrollViewer>
 
             <local:WorkflowToolBar Editor="{Binding ., ElementName=Editor}"
@@ -235,10 +236,11 @@
                                   IsConnected="True"
                                   Style="{StaticResource MainStepConnectorStyle}" />
 
-                <TextBlock Margin="12 0 12 0"
-                           Text="{Binding Name.Value}"
-                           VerticalAlignment="Center"
-                           Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Button
+                    Margin="12,0"
+                    VerticalAlignment="Center"
+                    Command="{Binding OpenWorkflowCommand}"
+                    Content="{Binding Name.Value}" />
 
                 <nodify:Connector Anchor="{Binding OutAnchorPosition.Value, Mode=OneWayToSource}"
                                   VerticalContentAlignment="Bottom"
@@ -252,12 +254,13 @@
         <ScrollViewer CanContentScroll="True"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Auto">
-            <nodify:NodifyEditor ItemsSource="{Binding Steps}"
+            <local:WorkflowEditor ItemsSource="{Binding StepItems}"
                                  SelectedItem="{Binding SelectedStep.Value, Mode=TwoWay}"
-                                 Connections="{Binding Connections}"
+                                 Connections="{Binding ConnectionItems}"
                                  InputGestures="{Binding EditorGestures}"
                                  ViewportLocation="{Binding ViewportPosition.Value, Mode=TwoWay}"
-                                 ViewportSize="{Binding Value, Source={x:Static local:MainWorkflowDesignerViewModel.ViewportSize}, Mode=OneWayToSource}"
+                                 ViewportZoom="{Binding ViewportZoom.Value, Mode=TwoWay}"
+                                 ViewportSize="{Binding ViewportSize.Value, Mode=OneWayToSource}"
                                  ItemTemplate="{StaticResource MainWorkflowStepTemplate}"
                                  Background="Transparent">
                 <nodify:NodifyEditor.ItemContainerStyle>
@@ -279,7 +282,7 @@
                                                Style="{StaticResource ConnectionStyle}" />
                     </DataTemplate>
                 </nodify:NodifyEditor.ConnectionTemplate>
-            </nodify:NodifyEditor>
+            </local:WorkflowEditor>
         </ScrollViewer>
     </DataTemplate>
 </ResourceDictionary>

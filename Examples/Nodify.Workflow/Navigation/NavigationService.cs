@@ -33,7 +33,6 @@ public delegate object ViewModelFactory(string routeKey);
 
 public class NavigationService
 {
-    private int _layer;
     private readonly ObservableList<NavigationEntry> _stack = [];
     private readonly ViewModelFactory _viewModelFactory;
 
@@ -63,18 +62,26 @@ public class NavigationService
 
     public void Navigate(string routeKey, int layer = 0, bool replace = false)
     {
-        if (CanNavigateBack.Value && routeKey == _stack[^1].RouteKey)
+        var oldEntry = GetCurrentEntry();
+        if (oldEntry?.RouteKey == routeKey)
         {
             return;
         }
 
-        var oldEntry = GetCurrentEntry();
-        var newEntry = _stack.FirstOrDefault(e => e.RouteKey == routeKey)
-            ?? new NavigationEntry(_viewModelFactory(routeKey), routeKey, layer);
+        for (int index = _stack.Count - 2; index >= 0; index--)
+        {
+            if (_stack[index].RouteKey == routeKey)
+            {
+                NavigateBackTo(index);
+                return;
+            }
+        }
+
+        var newEntry = new NavigationEntry(_viewModelFactory(routeKey), routeKey, layer);
 
         OnNavigating(oldEntry, newEntry, NavigationDirection.Forward);
 
-        if (replace)
+        if (replace && _stack.Count > 0)
         {
             _stack.RemoveAt(_stack.Count - 1);
         }
@@ -93,12 +100,18 @@ public class NavigationService
             return;
         }
 
+        NavigateBackTo(_stack.Count - 2);
+    }
+
+    private void NavigateBackTo(int index)
+    {
         var oldEntry = _stack[^1];
-        var newEntry = _stack[^2];
+        var newEntry = _stack[index];
 
         OnNavigating(oldEntry, newEntry, NavigationDirection.Backward);
 
-        _stack.RemoveAt(_stack.Count - 1);
+        while (_stack.Count > index + 1)
+            _stack.RemoveAt(_stack.Count - 1);
 
         UpdateCurrentView();
 

@@ -3,23 +3,28 @@ using R3;
 
 namespace Nodify.Workflow.Navigation;
 
-public class NavigationBreadcrumbsViewModel
+public class NavigationBreadcrumbsViewModel : IDisposable
 {
+    private readonly IDisposable _subscription;
     public NotifyCollectionChangedSynchronizedViewList<NavigationBreadcrumbViewModel> Breadcrumbs { get; }
 
     public NavigationBreadcrumbsViewModel(NavigationService navigationService)
     {
-        NavigationEntry? defaultEntry = navigationService.CurrentEntry.Value;
-        Breadcrumbs = new ObservableList<NavigationBreadcrumbViewModel>(defaultEntry != null ? GetBreadcrumbsForEntry(defaultEntry, navigationService) : [])
-            .ToWritableNotifyCollectionChanged();
-
-        navigationService.CurrentEntry.Subscribe(entry => UpdateBreadcrumbsFromEntry(entry ?? new NavigationEntry(new object(), string.Empty, 0), navigationService));
+        Breadcrumbs = new ObservableList<NavigationBreadcrumbViewModel>().ToWritableNotifyCollectionChanged();
+        _subscription = navigationService.CurrentEntry.Subscribe(entry => UpdateBreadcrumbsFromEntry(entry, navigationService));
     }
 
-    private void UpdateBreadcrumbsFromEntry(NavigationEntry value, NavigationService navigationService)
+    private void UpdateBreadcrumbsFromEntry(NavigationEntry? value, NavigationService navigationService)
     {
         Breadcrumbs.Clear();
-        Breadcrumbs.AddRange(GetBreadcrumbsForEntry(value, navigationService));
+        if (value != null)
+            Breadcrumbs.AddRange(GetBreadcrumbsForEntry(value, navigationService));
+    }
+
+    public void Dispose()
+    {
+        _subscription.Dispose();
+        Breadcrumbs.Dispose();
     }
 
     private static NavigationBreadcrumbViewModel[] GetBreadcrumbsForEntry(NavigationEntry entry, NavigationService navigationService)
@@ -43,6 +48,7 @@ public class NavigationBreadcrumbsViewModel
 
 public class NavigationBreadcrumbViewModel
 {
+    public bool CanNavigate => Command != null;
     public bool IsRoot { get; init; }
 
     public required string RouteKey { get; init; }

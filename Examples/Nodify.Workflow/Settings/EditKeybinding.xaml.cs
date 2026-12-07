@@ -10,7 +10,6 @@ namespace Nodify.Workflow.Settings
     public partial class EditKeybinding : UserControl
     {
         private bool _isEditing;
-        private bool _isRecording;
 
         public EditKeybinding()
         {
@@ -35,29 +34,13 @@ namespace Nodify.Workflow.Settings
             {
                 var dataContext = (KeyGestureSelectorViewModel)DataContext;
 
-                if (!_isRecording)
-                {
-                    dataContext.Modifier.Value = ModifierKeys.None;
-                    dataContext.Key.Value = Key.None;
-                    _isRecording = true;
-                }
-
                 var key = (e.Key == Key.System) ? e.SystemKey : e.Key;
-
-                dataContext.Modifier.Value = Keyboard.Modifiers;
-
-                if (!IsModifierKey(key))
-                {
-                    dataContext.Key.Value = key;
-                }
-
                 e.Handled = true;
+                if (key == Key.Escape)
+                    StopEditing();
+                else if (!e.IsRepeat && !IsModifierKey(key))
+                    dataContext.SetShortcut(key, Keyboard.Modifiers);
             }
-        }
-
-        protected override void OnKeyUp(KeyEventArgs e)
-        {
-            _isRecording = false;
         }
 
         private void ToggleEditing()
@@ -89,14 +72,6 @@ namespace Nodify.Workflow.Settings
             EditButton.BorderBrush = null;
             _isEditing = false;
 
-            if (_isRecording)
-            {
-                var dataContext = (KeyGestureSelectorViewModel)DataContext;
-
-                dataContext.Modifier.Value = ModifierKeys.None;
-                dataContext.Key.Value = Key.None;
-                _isRecording = false;
-            }
         }
 
         private static bool IsModifierKey(Key key)
