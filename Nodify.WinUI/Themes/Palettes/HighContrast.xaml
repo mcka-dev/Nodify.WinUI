@@ -1,0 +1,133 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StaticResource x:Key="NodifyEditor.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="NodifyEditor.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="NodifyEditor.SelectionRectangleColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="NodifyEditor.PushedAreaColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="NodifyEditor.CuttingLineColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="ItemContainer.BorderColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="ItemContainer.SelectedColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="Node.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="Node.ContentColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="Node.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="Node.HeaderForegroundColor" ResourceKey="SystemColorHighlightTextColor" />
+    <StaticResource x:Key="Node.HeaderColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="Node.FooterColor" ResourceKey="SystemColorHighlightColor" />
+    <Color x:Key="Node.BorderColor">Transparent</Color>
+    <StaticResource x:Key="StateNode.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="StateNode.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="StateNode.BorderColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="StateNode.HighlightColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="GroupingNode.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="GroupingNode.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="GroupingNode.HeaderColor" ResourceKey="SystemColorWindowColor" />
+    <Color x:Key="GroupingNode.BorderColor">Transparent</Color>
+    <StaticResource x:Key="KnotNode.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="KnotNode.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <Color x:Key="KnotNode.BorderColor">Transparent</Color>
+    <Color x:Key="Connector.BackgroundColor">Transparent</Color>
+    <StaticResource x:Key="Connector.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="Connector.BorderColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="NodeInput.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="NodeInput.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="NodeInput.BorderColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="NodeOutput.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="NodeOutput.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="NodeOutput.BorderColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="Connection.StrokeColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="LineConnection.StrokeColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="CircuitConnection.StrokeColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="StepConnection.StrokeColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="PendingConnection.StrokeColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="PendingConnection.BorderColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="PendingConnection.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="PendingConnection.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="Minimap.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="Minimap.ViewportStrokeColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="Minimap.ViewportBackgroundColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="MinimapItem.BackgroundColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="HotKey.BackgroundColor" ResourceKey="SystemColorWindowColor" />
+    <StaticResource x:Key="HotKey.ForegroundColor" ResourceKey="SystemColorWindowTextColor" />
+    <StaticResource x:Key="HotKey.BorderColor" ResourceKey="SystemColorHighlightColor" />
+    <StaticResource x:Key="NodifyEditor.FocusVisualColor" ResourceKey="SystemColorHighlightColor" />
+
+    <SolidColorBrush x:Key="NodifyEditor.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="NodifyEditor.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="NodifyEditor.SelectionRectangleStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush
+        x:Key="NodifyEditor.SelectionRectangleBackgroundBrush"
+        Opacity="0.1"
+        Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="NodifyEditor.PushedAreaStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush
+        x:Key="NodifyEditor.PushedAreaBackgroundBrush"
+        Opacity="0.2"
+        Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="NodifyEditor.CuttingLineStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="NodifyEditor.CuttingLineBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="ItemContainer.BorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="ItemContainer.SelectedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="Node.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="Node.ContentBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="Node.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="Node.HeaderForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+    <SolidColorBrush x:Key="Node.BorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="Node.HeaderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="Node.FooterBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="StateNode.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="StateNode.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="StateNode.BorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="StateNode.HighlightBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="GroupingNode.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="GroupingNode.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="GroupingNode.HeaderBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="GroupingNode.BorderBrush" Color="Transparent" />
+    <SolidColorBrush
+        x:Key="KnotNode.BackgroundBrush"
+        Opacity=".5"
+        Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="KnotNode.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="KnotNode.BorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="Connector.BackgroundBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="Connector.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="Connector.BorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="NodeInput.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="NodeInput.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="NodeInput.BorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="NodeOutput.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="NodeOutput.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="NodeOutput.BorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="Connection.StrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="LineConnection.StrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="CircuitConnection.StrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="StepConnection.StrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="PendingConnection.StrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="PendingConnection.BorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="PendingConnection.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="PendingConnection.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="Minimap.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="Minimap.ViewportStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush
+        x:Key="Minimap.ViewportBackgroundBrush"
+        Opacity="0.2"
+        Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush
+        x:Key="MinimapItem.BackgroundBrush"
+        Opacity="0.8"
+        Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="HotKey.BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush x:Key="HotKey.ForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <SolidColorBrush x:Key="HotKey.BorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="NodifyEditor.FocusVisualBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+    <SolidColorBrush x:Key="ItemContainer.HighlightColor" Color="{ThemeResource SystemColorWindowTextColor}" />
+    <LinearGradientBrush x:Key="ItemContainer.HighlightBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="{ThemeResource SystemColorWindowTextColor}" />
+        <GradientStop Offset="0.5" Color="{ThemeResource SystemColorWindowTextColor}" />
+        <GradientStop Offset="0.5" Color="Transparent" />
+        <GradientStop Offset="1" Color="Transparent" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="MinimapBackground" Color="{ThemeResource SystemColorWindowColor}" />
+    <SolidColorBrush
+        x:Key="MinimapItemBackground"
+        Opacity="0.8"
+        Color="{ThemeResource SystemColorHighlightColor}" />
+</ResourceDictionary>

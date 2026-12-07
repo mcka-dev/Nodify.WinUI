@@ -1,0 +1,391 @@
+<UserControl
+    x:Class="Nodify.Playground.WinUI.PlaygroundWorkspace"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nodify.Playground.WinUI"
+    xmlns:n="using:Nodify">
+    <UserControl.Resources>
+        <local:SettingFilterConverter x:Key="Filter" />
+
+        <ControlTemplate x:Key="CirclePort" TargetType="Control">
+            <Ellipse
+                Width="16"
+                Height="16"
+                Fill="{TemplateBinding Background}"
+                Stroke="{TemplateBinding BorderBrush}"
+                StrokeThickness="2" />
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="SquarePort" TargetType="Control">
+            <Rectangle
+                Width="16"
+                Height="16"
+                Fill="{TemplateBinding Background}"
+                Stroke="{TemplateBinding BorderBrush}"
+                StrokeThickness="2" />
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="TrianglePort" TargetType="Control">
+            <Path
+                Width="16"
+                Height="16"
+                Data="M 0,0 L 12,6 L 0,12 Z"
+                Fill="{TemplateBinding Background}"
+                Stretch="Uniform"
+                Stroke="{TemplateBinding BorderBrush}"
+                StrokeThickness="2" />
+        </ControlTemplate>
+
+        <local:PortShapeConverter
+            x:Key="PortShape"
+            Circle="{StaticResource CirclePort}"
+            Square="{StaticResource SquarePort}"
+            Triangle="{StaticResource TrianglePort}" />
+
+        <DataTemplate x:Key="NodeInputTemplate">
+            <n:NodeInput
+                Anchor="{Binding Anchor, Mode=TwoWay}"
+                ConnectorTemplate="{Binding Shape, Converter={StaticResource PortShape}}"
+                Header="{Binding Title}"
+                IsConnected="{Binding IsConnected}"
+                Orientation="{Binding Node.Orientation}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="NodeOutputTemplate">
+            <n:NodeOutput
+                Anchor="{Binding Anchor, Mode=TwoWay}"
+                ConnectorTemplate="{Binding Shape, Converter={StaticResource PortShape}}"
+                Header="{Binding Title}"
+                IsConnected="{Binding IsConnected}"
+                Orientation="{Binding Node.Orientation}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="FlowNode">
+            <n:Node
+                MinWidth="128"
+                Header="{Binding Title}"
+                Input="{Binding Input}"
+                InputConnectorTemplate="{StaticResource NodeInputTemplate}"
+                Output="{Binding Output}"
+                OutputConnectorTemplate="{StaticResource NodeOutputTemplate}" />
+        </DataTemplate>
+
+        <Style x:Key="VerticalNodeSurface" TargetType="Border">
+            <Setter Property="MinWidth" Value="128" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <ItemsPanelTemplate x:Key="VerticalPortRow">
+            <StackPanel Orientation="Horizontal" Spacing="4" />
+        </ItemsPanelTemplate>
+
+        <DataTemplate x:Key="VerticalNode">
+            <Border Style="{StaticResource VerticalNodeSurface}">
+                <StackPanel Spacing="4">
+                    <ItemsControl
+                        HorizontalAlignment="Center"
+                        ItemTemplate="{StaticResource NodeInputTemplate}"
+                        ItemsPanel="{StaticResource VerticalPortRow}"
+                        ItemsSource="{Binding Input}" />
+                    <TextBlock HorizontalAlignment="Center" Text="{Binding Title}" />
+                    <ItemsControl
+                        HorizontalAlignment="Center"
+                        ItemTemplate="{StaticResource NodeOutputTemplate}"
+                        ItemsPanel="{StaticResource VerticalPortRow}"
+                        ItemsSource="{Binding Output}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="KnotPort">
+            <n:Connector Anchor="{Binding Anchor, Mode=TwoWay}" IsConnected="{Binding IsConnected}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="Knot">
+            <n:KnotNode
+                Padding="0"
+                Content="{Binding Connector}"
+                ContentTemplate="{StaticResource KnotPort}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="Comment">
+            <n:GroupingNode
+                ActualSize="{Binding Size, Mode=TwoWay}"
+                CanResize="True"
+                Header="{Binding Title}" />
+        </DataTemplate>
+
+        <Style x:Key="AccentNode" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+
+        <DataTemplate x:Key="AccentFlowNode">
+            <Border Style="{StaticResource AccentNode}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlowNode}" />
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="AccentVerticalNode">
+            <Border Style="{StaticResource AccentNode}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource VerticalNode}" />
+            </Border>
+        </DataTemplate>
+
+        <local:NodeTemplateSelector
+            x:Key="NodeTemplates"
+            Comment="{StaticResource Comment}"
+            Flow="{StaticResource FlowNode}"
+            Knot="{StaticResource Knot}"
+            Vertical="{StaticResource VerticalNode}" />
+
+        <local:NodeTemplateSelector
+            x:Key="AccentNodeTemplates"
+            Comment="{StaticResource Comment}"
+            Flow="{StaticResource AccentFlowNode}"
+            Knot="{StaticResource Knot}"
+            Vertical="{StaticResource AccentVerticalNode}" />
+
+        <DataTemplate x:Key="CurveTemplate">
+            <n:Connection
+                n:BaseConnection.IsSelectable="True"
+                DisconnectCommand="{Binding DisconnectCommand}"
+                Source="{Binding Output.DisplayAnchor}"
+                SourceOffset="0,0"
+                SourceOrientation="{Binding Output.Node.Orientation}"
+                Spacing="0"
+                SplitCommand="{Binding SplitCommand}"
+                StrokeThickness="3"
+                Target="{Binding Input.DisplayAnchor}"
+                TargetOffset="0,0"
+                TargetOrientation="{Binding Input.Node.Orientation}"
+                ToolTipService.ToolTip="Double-click to split" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="StraightTemplate">
+            <n:LineConnection
+                n:BaseConnection.IsSelectable="True"
+                DisconnectCommand="{Binding DisconnectCommand}"
+                Source="{Binding Output.DisplayAnchor}"
+                SourceOffset="0,0"
+                SourceOrientation="{Binding Output.Node.Orientation}"
+                Spacing="0"
+                SplitCommand="{Binding SplitCommand}"
+                StrokeThickness="3"
+                Target="{Binding Input.DisplayAnchor}"
+                TargetOffset="0,0"
+                TargetOrientation="{Binding Input.Node.Orientation}"
+                ToolTipService.ToolTip="Double-click to split" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="CircuitTemplate">
+            <n:CircuitConnection
+                n:BaseConnection.IsSelectable="True"
+                DisconnectCommand="{Binding DisconnectCommand}"
+                Source="{Binding Output.DisplayAnchor}"
+                SourceOffset="0,0"
+                SourceOrientation="{Binding Output.Node.Orientation}"
+                SplitCommand="{Binding SplitCommand}"
+                StrokeThickness="3"
+                Target="{Binding Input.DisplayAnchor}"
+                TargetOffset="0,0"
+                TargetOrientation="{Binding Input.Node.Orientation}"
+                ToolTipService.ToolTip="Double-click to split" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="StepTemplate">
+            <n:StepConnection
+                n:BaseConnection.IsSelectable="True"
+                DisconnectCommand="{Binding DisconnectCommand}"
+                Source="{Binding Output.DisplayAnchor}"
+                SourceOffset="0,0"
+                SourceOrientation="{Binding Output.Node.Orientation}"
+                SourcePosition="{Binding Output.Position}"
+                SplitCommand="{Binding SplitCommand}"
+                StrokeThickness="3"
+                Target="{Binding Input.DisplayAnchor}"
+                TargetOffset="0,0"
+                TargetOrientation="{Binding Input.Node.Orientation}"
+                TargetPosition="{Binding Input.Position}"
+                ToolTipService.ToolTip="Double-click to split" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="PendingTemplate">
+            <n:PendingConnection
+                AllowOnlyConnectors="False"
+                CompletedCommand="{Binding Graph.CreateConnectionCommand}"
+                EnablePreview="True"
+                EnableSnapping="True"
+                PreviewTarget="{Binding PreviewTarget, Mode=TwoWay}"
+                Source="{Binding Source, Mode=TwoWay}" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid
+            Padding="16,8"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            ColumnDefinitions="*,Auto">
+            <CommandBar
+                HorizontalAlignment="Left"
+                Background="Transparent"
+                DefaultLabelPosition="Right">
+                <AppBarButton
+                    Command="{x:Bind Model.GenerateCommand}"
+                    Icon="Add"
+                    Label="Generate" />
+                <AppBarButton
+                    Command="{x:Bind Model.ResetCommand}"
+                    Icon="Refresh"
+                    Label="Reset" />
+                <AppBarButton
+                    Command="{x:Bind Editor.Commands.FitToScreen}"
+                    Icon="Zoom"
+                    Label="Fit" />
+                <AppBarButton
+                    Command="{x:Bind Model.CommentSelectionCommand}"
+                    Icon="Comment"
+                    Label="Comment" />
+                <AppBarButton
+                    Command="{x:Bind Model.DeleteSelectionCommand}"
+                    Icon="Delete"
+                    Label="Delete" />
+                <CommandBar.SecondaryCommands>
+                    <AppBarButton Command="{x:Bind Model.ConnectNodesCommand}" Label="Connect nodes" />
+                    <AppBarButton Command="{x:Bind Model.ClearConnectionsCommand}" Label="Clear connections" />
+                    <AppBarButton Command="{x:Bind Model.PerformanceCommand}" Label="Generate performance grid" />
+                    <AppBarButton Command="{x:Bind Model.LoadFixtureCommand}" Label="Load 1,000-node fixture" />
+                </CommandBar.SecondaryCommands>
+            </CommandBar>
+            <StackPanel
+                Grid.Column="1"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="8">
+                <TextBlock Text="{x:Bind Model.GraphSummary, Mode=OneWay}" />
+                <TextBlock Text="{x:Bind Model.FrameRateText, Mode=OneWay}" Visibility="{x:Bind Model.ShowFrameRate, Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,216">
+            <local:PlaygroundEditor
+                x:Name="Editor"
+                Connections="{x:Bind Model.Graph.Connections, Mode=OneWay}"
+                DisconnectConnectorCommand="{x:Bind Model.Graph.DisconnectConnectorCommand, Mode=OneWay}"
+                DisplayConnectionsOnTop="{x:Bind Model.DisplayConnectionsOnTop, Mode=OneWay}"
+                ItemTemplateSelector="{StaticResource NodeTemplates}"
+                ItemsSource="{x:Bind Model.Graph.Nodes, Mode=OneWay}"
+                PendingConnection="{x:Bind Model.Graph.PendingConnection, Mode=OneWay}"
+                PendingConnectionTemplate="{StaticResource PendingTemplate}"
+                SelectedConnections="{x:Bind Model.Graph.SelectedConnections, Mode=OneWay}"
+                SelectedItems="{x:Bind Model.Graph.SelectedNodes, Mode=OneWay}" />
+
+            <n:Minimap
+                x:Name="Map"
+                Width="144"
+                Height="100"
+                Margin="8"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                ItemLocationMemberPath="Location"
+                ItemsExtent="{x:Bind Editor.ItemsExtent, Mode=OneWay}"
+                ItemsSource="{x:Bind Model.Graph.Nodes, Mode=OneWay}"
+                ResizeToViewport="True"
+                ViewportLocation="{x:Bind Editor.ViewportLocation, Mode=TwoWay}"
+                ViewportSize="{x:Bind Editor.ViewportSize, Mode=OneWay}"
+                Visibility="{x:Bind Model.ShowMinimap, Mode=OneWay}"
+                Zoom="OnMinimapZoom">
+                <n:Minimap.ItemTemplate>
+                    <DataTemplate>
+                        <Rectangle
+                            Width="128"
+                            Height="48"
+                            Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                    </DataTemplate>
+                </n:Minimap.ItemTemplate>
+            </n:Minimap>
+
+            <TextBlock
+                Margin="12"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Bottom"
+                IsHitTestVisible="False"
+                Text="{x:Bind Model.Graph.PendingConnection.PreviewText, Mode=OneWay}" />
+
+            <ScrollViewer
+                Grid.Column="1"
+                Padding="16"
+                Background="{ThemeResource LayerFillColorDefaultBrush}">
+                <StackPanel Spacing="4">
+                    <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Settings" />
+                    <TextBox
+                        x:Name="SettingsFilter"
+                        PlaceholderText="Filter settings"
+                        Text="{x:Bind Model.SettingsFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <ComboBox
+                        x:Name="RouteSetting"
+                        HorizontalAlignment="Stretch"
+                        Header="Connection route"
+                        SelectedIndex="{x:Bind Model.ConnectionStyle, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connection route'}">
+                        <ComboBoxItem Content="Curve" />
+                        <ComboBoxItem Content="Line" />
+                        <ComboBoxItem Content="Circuit" />
+                        <ComboBoxItem Content="Step" />
+                    </ComboBox>
+                    <CheckBox
+                        Content="Accent node template"
+                        IsChecked="{x:Bind Model.AlternateNodeTemplate, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Accent node template'}" />
+                    <CheckBox
+                        Content="Connections on top"
+                        IsChecked="{x:Bind Model.DisplayConnectionsOnTop, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connections on top'}" />
+                    <CheckBox
+                        Content="Sticky connections"
+                        IsChecked="{x:Bind Model.StickyConnections, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Sticky connections'}" />
+                    <CheckBox
+                        Content="Snap retarget preview"
+                        IsChecked="{x:Bind Model.SnapRetarget, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Snap retarget preview'}" />
+                    <CheckBox
+                        Content="Show minimap"
+                        IsChecked="{x:Bind Model.ShowMinimap, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Show minimap'}" />
+                    <CheckBox
+                        Content="Show frame rate"
+                        IsChecked="{x:Bind Model.ShowFrameRate, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Show frame rate'}" />
+                    <CheckBox
+                        Content="Generate custom ports"
+                        IsChecked="{x:Bind Model.CustomPorts, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Generate custom ports'}" />
+                    <CheckBox
+                        Content="Connect generated nodes"
+                        IsChecked="{x:Bind Model.ConnectGeneratedNodes, Mode=TwoWay}"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connect generated nodes'}" />
+                    <NumberBox
+                        HorizontalAlignment="Stretch"
+                        Header="Generated node count"
+                        Maximum="5000"
+                        Minimum="2"
+                        SpinButtonPlacementMode="Compact"
+                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Generated node count'}"
+                        Value="{x:Bind Model.NodeCount, Mode=TwoWay}" />
+                    <TextBlock
+                        Margin="0,8,0,0"
+                        Text="Ctrl+drag an attached input to move its connections. Press Esc to cancel. Double-click a connection to insert a knot."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <ApplicationIcon>$(MSBuildThisFileDirectory)Assets/Nodify.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="$(MSBuildThisFileDirectory)../../icon.png"
+             Link="Assets/Nodify.png"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(ApplicationIcon)"
+             Link="Assets/Nodify.ico"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

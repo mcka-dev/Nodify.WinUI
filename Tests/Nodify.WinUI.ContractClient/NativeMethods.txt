@@ -1,0 +1,10 @@
+GetCursorPos
+GetDoubleClickTime
+GetSystemMetrics
+GetForegroundWindow
+SetForegroundWindow
+GetWindowThreadProcessId
+IsChild
+SendInput
+SetCursorPos
+WindowFromPoint

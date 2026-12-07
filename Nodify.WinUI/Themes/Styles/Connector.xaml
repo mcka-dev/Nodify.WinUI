@@ -1,0 +1,61 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nodify">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Brushes.xaml" />
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/FocusVisual.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style
+        x:Key="Nodify.ConnectorStyle"
+        BasedOn="{StaticResource EditorFocusVisualStyle}"
+        TargetType="local:Connector">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="IsTabStop" Value="True" />
+        <Setter Property="BorderBrush" Value="{ThemeResource Connector.BorderBrush}" />
+        <Setter Property="Background" Value="{ThemeResource Connector.BackgroundBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource Connector.ForegroundBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:Connector">
+                    <Grid>
+                        <Ellipse
+                            x:Name="ConnectorSurface"
+                            Fill="{TemplateBinding BorderBrush}"
+                            Stroke="{TemplateBinding BorderBrush}"
+                            StrokeThickness="2" />
+                        <Ellipse
+                            x:Name="PendingTargetOutline"
+                            Fill="{ThemeResource NodifyEditor.SelectionRectangleBackgroundBrush}"
+                            IsHitTestVisible="False"
+                            Stroke="{ThemeResource ItemContainer.SelectedBrush}"
+                            StrokeThickness="2"
+                            Visibility="Collapsed" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="ConnectionStates">
+                                <VisualState x:Name="Connected" />
+                                <VisualState x:Name="Disconnected">
+                                    <VisualState.Setters>
+                                        <Setter Target="ConnectorSurface.Fill" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="PendingTargetStates">
+                                <VisualState x:Name="NotOverPendingConnection" />
+                                <VisualState x:Name="OverPendingConnection">
+                                    <VisualState.Setters>
+                                        <Setter Target="PendingTargetOutline.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style BasedOn="{StaticResource Nodify.ConnectorStyle}" TargetType="local:Connector" />
+</ResourceDictionary>

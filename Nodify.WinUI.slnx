@@ -1,0 +1,20 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/Examples/">
+    <Project Path="Examples/Nodify.Calculator.WinUI/Nodify.Calculator.WinUI.csproj" />
+    <Project Path="Examples/Nodify.Playground.WinUI/Nodify.Playground.WinUI.csproj" />
+    <Project Path="Examples/Nodify.Shapes.WinUI/Nodify.Shapes.WinUI.csproj" />
+    <Project Path="Examples/Nodify.Shared.WinUI/Nodify.Shared.WinUI.csproj" />
+    <Project Path="Examples/Nodify.StateMachine.WinUI/Nodify.StateMachine.WinUI.csproj" />
+    <Project Path="Examples/Nodify.Workflow.WinUI/Nodify.Workflow.WinUI.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="CHANGELOG.md" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Nodify.WinUI.ContractClient/Nodify.WinUI.ContractClient.csproj" />
+  </Folder>
+  <Project Path="Nodify.WinUI/Nodify.WinUI.csproj" />
+</Solution>

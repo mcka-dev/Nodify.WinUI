@@ -1,0 +1,114 @@
+<UserControl
+    x:Class="Nodify.Shapes.WinUI.ShapeTile"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nodify.Shapes.WinUI"
+    xmlns:n="using:Nodify"
+    Width="{x:Bind Shape.Width, Mode=OneWay}"
+    Height="{x:Bind Shape.Height, Mode=OneWay}">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="ShapeResizeThumb" TargetType="Thumb">
+            <Border
+                Background="{ThemeResource AccentFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="2" />
+        </ControlTemplate>
+        <local:ColorBrushConverter x:Key="ColorBrush" />
+        <DataTemplate x:Key="Ellipse">
+            <Ellipse
+                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
+                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
+                StrokeThickness="2" />
+        </DataTemplate>
+        <DataTemplate x:Key="Rectangle">
+            <Rectangle
+                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
+                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
+                StrokeThickness="2" />
+        </DataTemplate>
+        <DataTemplate x:Key="Triangle">
+            <Polygon
+                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
+                Points="0,100 50,0 100,100"
+                Stretch="Fill"
+                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
+                StrokeThickness="2" />
+        </DataTemplate>
+        <local:ShapeVisualSelector
+            x:Key="ShapeVisual"
+            Ellipse="{StaticResource Ellipse}"
+            Rectangle="{StaticResource Rectangle}"
+            Triangle="{StaticResource Triangle}" />
+    </UserControl.Resources>
+    <Grid x:Name="Surface" Background="Transparent">
+        <ContentPresenter
+            HorizontalContentAlignment="Stretch"
+            VerticalContentAlignment="Stretch"
+            Content="{x:Bind Shape, Mode=OneWay}"
+            ContentTemplateSelector="{StaticResource ShapeVisual}"
+            IsHitTestVisible="False"
+            Opacity="0.85" />
+        <TextBlock
+            x:Name="Label"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            DoubleTapped="EditLabel"
+            Foreground="White"
+            Text="{x:Bind Shape.Text, Mode=OneWay}"
+            TextTrimming="CharacterEllipsis" />
+        <TextBox
+            x:Name="TextEditor"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="Shape label"
+            KeyDown="OnLabelKeyDown"
+            LostFocus="OnLabelLostFocus"
+            Visibility="Collapsed" />
+        <n:Connector
+            x:Name="LeftPort"
+            Width="16"
+            Height="16"
+            Margin="-8,0,0,0"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center"
+            Anchor="{x:Bind Shape.LeftConnector.Anchor, Mode=TwoWay}"
+            AutomationProperties.Name="Left port"
+            DataContext="{x:Bind Shape.LeftConnector, Mode=OneWay}"
+            IsConnected="{x:Bind Shape.LeftConnector.IsConnected, Mode=OneWay}" />
+        <n:Connector
+            x:Name="RightPort"
+            Width="16"
+            Height="16"
+            Margin="0,0,-8,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Anchor="{x:Bind Shape.RightConnector.Anchor, Mode=TwoWay}"
+            AutomationProperties.Name="Right port"
+            DataContext="{x:Bind Shape.RightConnector, Mode=OneWay}"
+            IsConnected="{x:Bind Shape.RightConnector.IsConnected, Mode=OneWay}" />
+        <n:Connector
+            x:Name="TopPort"
+            Width="16"
+            Height="16"
+            Margin="0,-8,0,0"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Anchor="{x:Bind Shape.TopConnector.Anchor, Mode=TwoWay}"
+            AutomationProperties.Name="Top port"
+            DataContext="{x:Bind Shape.TopConnector, Mode=OneWay}"
+            IsConnected="{x:Bind Shape.TopConnector.IsConnected, Mode=OneWay}" />
+        <n:Connector
+            x:Name="BottomPort"
+            Width="16"
+            Height="16"
+            Margin="0,0,0,-8"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Anchor="{x:Bind Shape.BottomConnector.Anchor, Mode=TwoWay}"
+            AutomationProperties.Name="Bottom port"
+            DataContext="{x:Bind Shape.BottomConnector, Mode=OneWay}"
+            IsConnected="{x:Bind Shape.BottomConnector.IsConnected, Mode=OneWay}" />
+        <Grid x:Name="ResizeHandles" Visibility="Collapsed" />
+    </Grid>
+</UserControl>

@@ -1,0 +1,21 @@
+<UserControl
+    x:Class="Nodify.Calculator.WinUI.CalculatorWorkspace"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nodify.Calculator.WinUI">
+    <TabView
+        x:Name="Tabs"
+        AddTabButtonClick="OnAddTab"
+        IsAddTabButtonVisible="True"
+        SelectedItem="{x:Bind Model.SelectedEditor, Mode=TwoWay}"
+        TabCloseRequested="OnCloseTab"
+        TabItemsSource="{x:Bind Model.Editors}">
+        <TabView.TabItemTemplate>
+            <DataTemplate>
+                <TabViewItem Header="{Binding Name}">
+                    <local:CalculatorGraph Calculator="{Binding Calculator}" EditorModel="{Binding}" />
+                </TabViewItem>
+            </DataTemplate>
+        </TabView.TabItemTemplate>
+    </TabView>
+</UserControl>

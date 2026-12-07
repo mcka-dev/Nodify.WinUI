@@ -1,0 +1,93 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nodify">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Brushes.xaml" />
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/FocusVisual.xaml" />
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Styles/PortResources.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style
+        x:Key="Nodify.NodeOutputStyle"
+        BasedOn="{StaticResource EditorFocusVisualStyle}"
+        TargetType="local:NodeOutput">
+        <Setter Property="Background" Value="{ThemeResource NodeOutput.BackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource NodeOutput.BorderBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource NodeOutput.ForegroundBrush}" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="ConnectorTemplate" Value="{StaticResource Node.PortThumbTemplate}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:NodeOutput">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Border
+                            x:Name="Highlight"
+                            Background="{StaticResource FadeOpacityMask}"
+                            IsHitTestVisible="False"
+                            Opacity="0.22"
+                            Visibility="Collapsed" />
+                        <StackPanel
+                            Padding="{TemplateBinding Padding}"
+                            HorizontalAlignment="Right"
+                            Orientation="{TemplateBinding Orientation}"
+                            Spacing="5">
+                            <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                            <ContentControl
+                                x:Name="PART_Connector"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Background="Transparent"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                IsTabStop="False"
+                                Template="{TemplateBinding ConnectorTemplate}" />
+                        </StackPanel>
+                        <Border
+                            x:Name="PendingTargetOutline"
+                            BorderBrush="{ThemeResource ItemContainer.SelectedBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="PointerStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Highlight.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="OrientationStates">
+                                <VisualState x:Name="Horizontal" />
+                                <VisualState x:Name="Vertical">
+                                    <VisualState.Setters>
+                                        <Setter Target="Highlight.Background" Value="{StaticResource FadeOpacityMaskVertical}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="ConnectionStates">
+                                <VisualState x:Name="Disconnected" />
+                                <VisualState x:Name="Connected">
+                                    <VisualState.Setters>
+                                        <Setter Target="PART_Connector.Background" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="PendingTargetStates">
+                                <VisualState x:Name="NotOverPendingConnection" />
+                                <VisualState x:Name="OverPendingConnection">
+                                    <VisualState.Setters>
+                                        <Setter Target="PendingTargetOutline.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style BasedOn="{StaticResource Nodify.NodeOutputStyle}" TargetType="local:NodeOutput" />
+</ResourceDictionary>

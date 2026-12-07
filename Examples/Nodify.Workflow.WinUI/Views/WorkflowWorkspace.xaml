@@ -1,0 +1,68 @@
+<UserControl
+    x:Class="Nodify.Workflow.WinUI.WorkflowWorkspace"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowDefinitions="Auto,*">
+        <Grid
+            Padding="16,8"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            ColumnDefinitions="*,Auto">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Command="{Binding Navigation.NavigateBackCommand}" Content="Back" />
+                <ItemsControl x:Name="BreadcrumbBar" ItemsSource="{Binding Breadcrumbs.Breadcrumbs}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button
+                                Command="{Binding Command}"
+                                Content="{Binding RouteKey}"
+                                IsEnabled="{Binding CanNavigate}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8">
+                <ToggleButton Content="Zen mode" IsChecked="{Binding ToggleZenModeCommand.IsChecked.Value, Mode=TwoWay}" />
+                <Button
+                    x:Name="SettingsButton"
+                    Command="{Binding OpenSettingsCommand.Command}"
+                    Content="Settings"
+                    IsEnabled="{Binding Navigation.CanNavigateBack.Value}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+            <StackPanel
+                x:Name="Sidebar"
+                Width="192"
+                Padding="16"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                Spacing="8">
+                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Workflows" />
+                <ItemsControl ItemsSource="{Binding MainWorkflow.Value.StepItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button
+                                Margin="0,0,0,4"
+                                HorizontalAlignment="Stretch"
+                                Command="{Binding OpenWorkflowCommand}"
+                                Content="{Binding Name.Value}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <ContentControl
+                x:Name="CanvasHost"
+                Grid.Column="1"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch" />
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Nodify.Shared.WinUI/Nodify.AppIcon.props" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.UI.Xaml.Controls.Orientation" Alias="Orientation" />
+    <Using Include="Windows.Foundation.Point" Alias="Point" />
+    <Using Include="Windows.Foundation.Rect" Alias="Rect" />
+    <Using Include="Windows.Foundation.Size" Alias="Size" />
+  </ItemGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="PlaygroundApplication.xaml" />
+    <Page Remove="PlaygroundApplication.xaml" />
+    <ProjectReference Include="../../Nodify.WinUI/Nodify.WinUI.csproj" />
+    <ProjectReference Include="../Nodify.Shared.WinUI/Nodify.Shared.WinUI.csproj" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <None Update="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

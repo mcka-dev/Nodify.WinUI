@@ -17,6 +17,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "9.0.x"
-      - name: Build
-        run: dotnet build --configuration Release
+          dotnet-version: "10.0.x"
+      - name: Build WinUI
+        run: dotnet build Nodify.WinUI.slnx --configuration Release -p:Platform=x64

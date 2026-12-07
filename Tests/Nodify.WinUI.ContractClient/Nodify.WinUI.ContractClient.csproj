@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Windows.Foundation.Size" Alias="Size" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\AlignmentScenario.cs" Link="AlignmentScenario.cs" />
+    <Compile Include="..\ConnectionGeometryScenario.cs" Link="ConnectionGeometryScenario.cs" />
+    <Compile Include="..\ContractScenario.cs" Link="ContractScenario.cs" />
+    <Compile Include="..\GroupingScenario.cs" Link="GroupingScenario.cs" />
+    <Compile Include="..\ItemInteractionScenario.cs" Link="ItemInteractionScenario.cs" />
+    <Compile Include="..\PushScenario.cs" Link="PushScenario.cs" />
+    <Compile Include="..\ShapesScenario.cs" Link="ShapesScenario.cs" />
+    <Compile Include="..\StateMachineScenario.cs" Link="StateMachineScenario.cs" />
+    <Compile Include="..\ViewportScenario.cs" Link="ViewportScenario.cs" />
+    <Compile Include="..\WorkflowScenario.cs" Link="WorkflowScenario.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Examples\Nodify.Calculator.WinUI\Nodify.Calculator.WinUI.csproj" />
+    <ProjectReference Include="..\..\Examples\Nodify.Playground.WinUI\Nodify.Playground.WinUI.csproj" />
+    <ProjectReference Include="..\..\Examples\Nodify.Shapes.WinUI\Nodify.Shapes.WinUI.csproj" />
+    <ProjectReference Include="..\..\Examples\Nodify.StateMachine.WinUI\Nodify.StateMachine.WinUI.csproj" />
+    <ProjectReference Include="..\..\Examples\Nodify.Workflow.WinUI\Nodify.Workflow.WinUI.csproj" />
+    <ProjectReference Include="..\..\Nodify.WinUI\Nodify.WinUI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.275" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

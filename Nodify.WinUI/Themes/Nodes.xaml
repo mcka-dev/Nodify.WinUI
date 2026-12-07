@@ -1,0 +1,9 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Styles/Node.xaml" />
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Styles/NodeInput.xaml" />
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Styles/NodeOutput.xaml" />
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Styles/StateNode.xaml" />
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Styles/KnotNode.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

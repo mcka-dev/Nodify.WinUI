@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:nodify="using:Nodify">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Nodify.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="App.NodeHeaderBrush"
+                             Color="#265C82" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="App.NodeHeaderBrush"
+                             Color="{ThemeResource SystemColorWindowColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <Style TargetType="nodify:NodifyEditor"
+           BasedOn="{StaticResource Nodify.NodifyEditorStyle}">
+        <Setter Property="Background"
+                Value="{ThemeResource NodifyEditor.BackgroundBrush}" />
+    </Style>
+
+    <Style TargetType="nodify:Node"
+           BasedOn="{StaticResource Nodify.NodeStyle}">
+        <Setter Property="HeaderBrush"
+                Value="{ThemeResource App.NodeHeaderBrush}" />
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,90 @@
+<UserControl
+    x:Class="Nodify.Workflow.WinUI.WorkflowSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nodify.Workflow.WinUI">
+    <UserControl.Resources>
+        <DataTemplate x:Key="KeyboardEditor">
+            <local:ShortcutButton MinWidth="100" AutomationProperties.Name="Record shortcut" />
+        </DataTemplate>
+        <DataTemplate x:Key="PointerEditor">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <ComboBox
+                    AutomationProperties.Name="Mouse button"
+                    DisplayMemberPath="Name"
+                    ItemsSource="{x:Bind local:WorkflowSettingsView.PointerActions}"
+                    SelectedValue="{Binding Button.Value, Mode=TwoWay}"
+                    SelectedValuePath="Action" />
+                <ComboBox
+                    AutomationProperties.Name="Modifier keys"
+                    ItemsSource="{x:Bind local:WorkflowSettingsView.PointerModifiers}"
+                    SelectedItem="{Binding Modifier.Value, Mode=TwoWay}" />
+            </StackPanel>
+        </DataTemplate>
+        <local:WorkflowTemplateSelector
+            x:Key="GestureTemplates"
+            Keyboard="{StaticResource KeyboardEditor}"
+            Pointer="{StaticResource PointerEditor}" />
+        <DataTemplate x:Key="BindingRow">
+            <Grid
+                Margin="0,0,0,4"
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="8">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Text="{Binding Label.Value}"
+                    ToolTipService.ToolTip="{Binding Description.Value}" />
+                <ContentControl
+                    Grid.Column="1"
+                    Content="{Binding GestureEditor}"
+                    ContentTemplateSelector="{StaticResource GestureTemplates}" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="BindingGroup">
+            <StackPanel Margin="0,0,0,12" Spacing="4">
+                <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{Binding Label.Value}" />
+                <ItemsControl ItemTemplate="{StaticResource BindingRow}" ItemsSource="{Binding}" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="BindingList">
+            <ItemsControl ItemTemplate="{StaticResource BindingGroup}" ItemsSource="{Binding Keybindings}" />
+        </DataTemplate>
+        <DataTemplate x:Key="CategoryRow">
+            <Button
+                Margin="0,0,0,4"
+                HorizontalAlignment="Stretch"
+                Command="{Binding SelectCommand}"
+                Content="{Binding Name.Value}" />
+        </DataTemplate>
+        <DataTemplate x:Key="CategoryList">
+            <ItemsControl ItemTemplate="{StaticResource CategoryRow}" ItemsSource="{Binding Categories}" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Width="432" RowDefinitions="Auto,*">
+        <ItemsControl x:Name="BreadcrumbHost" Margin="0,0,0,8">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button
+                        Command="{Binding Command}"
+                        Content="{Binding RouteKey}"
+                        IsEnabled="{Binding CanNavigate}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ScrollViewer
+            Grid.Row="1"
+            MaxHeight="448"
+            VerticalScrollBarVisibility="Auto">
+            <ContentControl
+                x:Name="PageHost"
+                Padding="0,0,12,0"
+                HorizontalContentAlignment="Stretch" />
+        </ScrollViewer>
+    </Grid>
+</UserControl>

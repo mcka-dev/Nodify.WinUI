@@ -1,0 +1,214 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Nodify;
+using Nodify.Shapes.Canvas;
+using Nodify.Shapes.WinUI;
+using Windows.Foundation;
+using Windows.Win32.UI.Input.KeyboardAndMouse;
+using ItemContainer = Nodify.ItemContainer;
+using static Nodify.ContractTests.ShapesScenario;
+
+namespace ContractClient;
+
+public sealed partial class ContractView
+{
+    internal static async Task VerifyShapesAsync(Window window, ShapesWorkspace workspace)
+    {
+        var model = workspace.Model;
+        var editor = workspace.GraphEditor;
+        await WaitForAsync(() => editor.ActualWidth > 420 && editor.ActualHeight > Start.Y &&
+            editor.ContainerFromItem(model.Shapes.First()) is ItemContainer { IsLoaded: true }, "Shapes canvas layout");
+        var first = model.Shapes.First();
+        var firstContainer = (ItemContainer)editor.ContainerFromItem(first);
+        var initialConnections = model.Connections.ToArray();
+        int count = model.Shapes.Count;
+        Require(initialConnections.Length == 3 && count == 5 && model.Cursors.Count is >= 3 and <= 5,
+            "The original scene must contain five shapes, three connections and the simulated cursors.");
+
+        model.SelectedShapes.Clear();
+        model.UndoRedo.Clear();
+        editor.DisableAutoPanning = true;
+        model.CanvasToolbar.SelectedTool = CanvasTool.Rectangle;
+        Require(ReferenceEquals(editor.ActualGestures, DrawingGesturesMappings.Instance), "The editor did not adopt the drawing gestures.");
+        editor.Focus(FocusState.Programmatic);
+        var pointerTrace = new List<string>();
+        var tracePress = new PointerEventHandler((_, args) =>
+        {
+            var point = args.GetCurrentPoint(editor);
+            pointerTrace.Add($"{args.OriginalSource.GetType().Name}/{point.Position}/{point.Properties.PointerUpdateKind}/{args.KeyModifiers}");
+        });
+        workspace.AddHandler(PointerPressedEvent, tracePress, true);
+        try
+        {
+            await NativePointer.DragAsync(window, At(Start), At(End), middleButton: false,
+                () => editor.IsDrawingShape, () => model.Shapes.Count == count + 1 &&
+                Math.Abs(model.Shapes.Last().Width - Drawn.Width) <= 1, settleCursor: true);
+        }
+        catch (TimeoutException error)
+        {
+            var point = editor.TransformToVisual(workspace).TransformPoint(new Point(Start.X, Start.Y));
+            string hits = string.Join(", ", VisualTreeHelper.FindElementsInHostCoordinates(point, workspace)
+                .Select(element => element.GetType().Name));
+            throw new InvalidOperationException($"Shapes drawing at {point} (screen {At(Start)}) hit {hits}. " +
+                $"Pointer={string.Join(", ", pointerTrace)}; tool={model.CanvasToolbar.SelectedTool}; " +
+                $"canvas={editor.RenderSize}, viewport={editor.ViewportLocation}, cursor={editor.MouseLocation}.", error);
+        }
+        finally
+        {
+            workspace.RemoveHandler(PointerPressedEvent, tracePress);
+        }
+        var shape = model.Shapes.Last();
+        Require(shape is RectangleViewModel && ReferenceEquals(model.SelectedShapes.Single(), shape),
+            "Drawing did not create and select a rectangle.");
+        CheckGeometry(shape, Drawn, "Draw");
+        Require(model.UndoRedo.Current?.Label == "Create shape", "Drawing must commit one create batch.");
+        model.CanvasToolbar.SelectedTool = CanvasTool.None;
+        Require(ReferenceEquals(editor.ActualGestures, model.CanvasToolbar.DefaultGestures), "The normal gesture profile was not restored.");
+        Console.WriteLine("PASS Shapes: native reverse drawing, selection and registered history");
+
+        await WaitForAsync(() => editor.ContainerFromItem(shape) is ItemContainer { IsLoaded: true } item &&
+            FindVisualOrNull<Thumb>(item, handle => AutomationProperties.GetName(handle) == "Resize bottom right" &&
+                handle.ActualWidth > 0) != null, "Selected shape and resize handles");
+        var item = (ItemContainer)editor.ContainerFromItem(shape);
+        var grip = FindVisual<Thumb>(item, element => AutomationProperties.GetName(element) == "Resize bottom right");
+        var center = new Point(grip.ActualWidth / 2, grip.ActualHeight / 2);
+        await NativePointer.DragAsync(window, NativePointer.ToScreen(window, grip, center),
+            NativePointer.ToScreen(window, grip, new Point(center.X + Resize.X, center.Y + Resize.Y)),
+            middleButton: false, () => grip.IsDragging, () => IsGeometry(shape, Resized), settleCursor: true);
+        CheckGeometry(shape, Resized, "Resize");
+        Require(model.UndoRedo.Current?.Label == "Resize shapes", "Resize must commit one item to history.");
+        Console.WriteLine("PASS Shapes: native corner resize and grid snapping");
+
+        var toolbarContainer = (DecoratorContainer)editor.DecoratorsHost!.ContainerFromItem(model.ShapeToolbar);
+        var swatches = FindVisual<ShapePalette>(toolbarContainer, _ => true);
+        Require(swatches.Visibility == Visibility.Visible && toolbarContainer.Location == shape.Location &&
+            ReferenceEquals(model.ShapeToolbar.Shape, shape), "The color toolbar must follow the only selected shape.");
+        Require(model.Cursors.All(cursor => editor.DecoratorsHost.ContainerFromItem(cursor) is DecoratorContainer),
+            "Simulated cursors must use the dedicated decorator host.");
+        var originalColor = shape.Color;
+        var swatch = swatches.Children.OfType<Button>().First();
+        ((IInvokeProvider)new ButtonAutomationPeer(swatch).GetPattern(PatternInterface.Invoke)).Invoke();
+        await WaitForAsync(() => shape.Color != originalColor && model.UndoRedo.Current?.Label == nameof(ShapeViewModel.Color),
+            "The visible color decorator must use the tracked shape property");
+        model.UndoCommand.Execute(null);
+        Require(shape.Color == originalColor && model.UndoRedo.Current?.Label == "Resize shapes",
+            "Color Undo must restore the original color as a separate edit.");
+        Console.WriteLine("PASS Shapes: color toolbar, tracked color history and cursor decorators");
+
+        var source = FindVisual<Connector>(firstContainer, candidate => ReferenceEquals(candidate.DataContext, first.BottomConnector));
+        var target = FindVisual<Connector>(item, candidate => ReferenceEquals(candidate.DataContext, shape.LeftConnector));
+        source.UpdateAnchor();
+        target.UpdateAnchor();
+        source.BeginConnecting();
+        source.UpdatePendingConnection(target.Anchor);
+        source.EndConnecting();
+        await WaitForAsync(() => model.Connections.Count == 4, "A connector gesture must reach the Shapes connection command");
+        var edge = model.Connections.Last();
+        Require(ReferenceEquals(edge.Source, first.BottomConnector) && ReferenceEquals(edge.Target, shape.LeftConnector),
+            "The new StepConnection must preserve both port identities.");
+        await WaitForAsync(() => FindVisualOrNull<StepConnection>(editor, connection =>
+            ReferenceEquals(connection.DataContext, edge) && connection.Source == edge.Source.Anchor &&
+            connection.Target == edge.Target.Anchor) != null, "Connection route and anchor bindings");
+
+        firstContainer.IsSelected = true;
+        await WaitForAsync(() => model.SelectedShapes.Count == 2 && swatches.Visibility == Visibility.Collapsed,
+            "A group selection must hide the color toolbar");
+        var initialAnchor = edge.Target.Anchor;
+        var handle = new Point(32, 32);
+        var groupStart = NativePointer.ToScreen(window, firstContainer, handle);
+        var dragThreshold = new Point(handle.X + NodifyEditor.MouseActionSuppressionThreshold + 4, handle.Y);
+        var groupEnd = NativePointer.ToScreen(window, firstContainer, new Point(dragThreshold.X + Move.X + 2,
+            dragThreshold.Y + Move.Y - 2));
+        await NativePointer.DragGroupAsync(window, groupStart, NativePointer.ToScreen(window, firstContainer, dragThreshold),
+            groupEnd, shift: false, () => firstContainer.PointerCaptures?.Count > 0, () => editor.IsDragging,
+            () => firstContainer.IsPreviewingLocation || first.Location.X >= 129, settleCursor: true);
+        await WaitForAsync(() => model.UndoRedo.Current?.Label == "Move shapes" && edge.Target.Anchor != initialAnchor,
+            "A group drag must commit movement and refresh its edge anchors");
+        CheckGeometry(shape, Moved, "Group move");
+        CheckPoint(first.Location, 130, 35, "First shape after group move", 1);
+
+        var undo = FindVisual<Button>(workspace, button => Equals(button.Content, "Undo"));
+        var redo = FindVisual<Button>(workspace, button => Equals(button.Content, "Redo"));
+        await Click(undo, () => IsGeometry(shape, Resized));
+        CheckPoint(first.Location, 100, 50, "First shape after Undo", 1);
+        Require(model.UndoRedo.Current?.Label == "Select shapes", "The group move must occupy one history entry.");
+        CheckGraph();
+
+        await Click(redo, () => IsGeometry(shape, Moved));
+        CheckPoint(first.Location, 130, 35, "First shape after Redo", 1);
+        CheckGraph();
+        Require(!model.UndoRedo.CanRedo, "Redo must return to the latest history state.");
+
+        model.UndoCommand.Execute(null);
+        model.UndoCommand.Execute(null);
+        Require(ReferenceEquals(model.SelectedShapes.Single(), shape), "Undo of group selection must restore the single shape.");
+        model.UndoCommand.Execute(null);
+        Require(initialConnections.SequenceEqual(model.Connections), "Undo of connection must restore the original topology.");
+        model.UndoCommand.Execute(null);
+        CheckGeometry(shape, Drawn, "Resize Undo");
+        for (int step = 0; step < 4; step++)
+            model.RedoCommand.Execute(null);
+        CheckGeometry(shape, Moved, "Replay group");
+        CheckGraph();
+        model.DeleteSelectionCommand.Execute(null);
+        Require(model.Shapes.Count == count - 1 && model.SelectedShapes.Count == 0 &&
+            !model.Connections.Contains(edge), "Deleting a group must remove its incident edges and selections together.");
+        model.UndoCommand.Execute(null);
+        CheckGraph();
+        CheckGeometry(shape, Moved, "Restore deleted group");
+        Console.WriteLine("PASS Shapes: group movement, topology, selection and four ordered Undo/Redo entries");
+
+        model.CanvasToolbar.SelectedTool = CanvasTool.Triangle;
+        int previousCount = model.Shapes.Count;
+        await NativePointer.DragAsync(window, At((240, 280)), At((270, 320)), false,
+            () => editor.IsDrawingShape, () => model.Shapes.Count == previousCount + 1,
+            () => NativePointer.PressKeyAsync(window, At((270, 320)), VIRTUAL_KEY.VK_ESCAPE, null,
+                () => !editor.IsDrawingShape, "Cancel shape drawing"), settleCursor: true);
+        Require(model.Shapes.Count == previousCount && model.UndoRedo.Current?.Label == "Move shapes",
+            "Escape must discard the drawing preview without recording it.");
+        model.CanvasToolbar.Locked = true;
+        Require(model.CanvasToolbar.SelectedTool == CanvasTool.None &&
+            ReferenceEquals(editor.ActualGestures, LockedGestureMappings.Instance) &&
+            !model.UndoCommand.CanExecute(null) && !shape.CanEdit,
+            "The locked profile must disable drawing, edits and history commands.");
+        var oldLocation = editor.ViewportLocation;
+        await NativePointer.DragAsync(window, At((25, 30)), At((49, 56)), false,
+            () => editor.IsPanning, () => editor.ViewportLocation != oldLocation, settleCursor: true);
+        Require(model.Shapes.Count == previousCount && IsGeometry(shape, Moved), "Locked mode must pan without editing the graph.");
+        var minimap = FindVisual<Minimap>(workspace, map => map.Name == "Map");
+        Require(minimap.ViewportLocation == editor.ViewportLocation, "The minimap must follow native panning.");
+        var fromMinimap = new Point(editor.ViewportLocation.X + 20, editor.ViewportLocation.Y + 15);
+        minimap.ViewportLocation = fromMinimap;
+        Require(editor.ViewportLocation == fromMinimap, "The viewport must accept a minimap change without a binding loop.");
+        Console.WriteLine("PASS Shapes: canceled drawing, locked profile, pan and TwoWay minimap");
+        return;
+
+        System.Drawing.Point At((double X, double Y) point) => NativePointer.ToScreen(window, editor, new Point(point.X, point.Y));
+
+        Task Click(Button button, Func<bool> completed) => NativePointer.ClickCalculatorAsync(window,
+            NativePointer.ToScreen(window, button, new Point(button.ActualWidth / 2, button.ActualHeight / 2)), completed);
+
+        void CheckGraph()
+        {
+            Require(model.SelectedShapes.Count == 2 && model.SelectedShapes.Contains(first) && model.SelectedShapes.Contains(shape),
+                "Undo/Redo changed which shapes were selected.");
+            Require(initialConnections.Append(edge).SequenceEqual(model.Connections) &&
+                ReferenceEquals(edge, model.Connections.Last()), "Undo/Redo changed the connection identities or order.");
+        }
+    }
+
+    private static bool IsGeometry(ShapeViewModel shape, (double X, double Y, double Width, double Height) expected) =>
+        Math.Abs(shape.Location.X - expected.X) <= 1 && Math.Abs(shape.Location.Y - expected.Y) <= 1 &&
+        Math.Abs(shape.Width - expected.Width) <= 1 && Math.Abs(shape.Height - expected.Height) <= 1;
+
+    private static void CheckGeometry(ShapeViewModel shape, (double X, double Y, double Width, double Height) expected,
+        string operation) =>
+        Require(IsGeometry(shape, expected),
+            $"{operation}: expected {expected}, got ({shape.Location.X}, {shape.Location.Y}, {shape.Width}, {shape.Height}).");
+}

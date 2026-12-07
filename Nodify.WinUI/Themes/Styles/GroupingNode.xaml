@@ -1,0 +1,81 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nodify">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Nodify.WinUI/Themes/Brushes.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <ControlTemplate x:Key="GroupingNode.ResizeThumbTemplate" TargetType="Thumb">
+        <Grid Background="Transparent">
+            <Path
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Data="M 2,10 L 10,2 M 6,10 L 10,6"
+                Stroke="{ThemeResource GroupingNode.ForegroundBrush}"
+                StrokeThickness="1" />
+        </Grid>
+    </ControlTemplate>
+    <Style x:Key="Nodify.GroupingNodeStyle" TargetType="local:GroupingNode">
+        <Setter Property="Canvas.ZIndex" Value="-1" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="UseLayoutRounding" Value="False" />
+        <Setter Property="MinWidth" Value="150" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="HeaderBrush" Value="{ThemeResource GroupingNode.HeaderBrush}" />
+        <Setter Property="Background" Value="{ThemeResource GroupingNode.BackgroundBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource GroupingNode.ForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource GroupingNode.BorderBrush}" />
+        <Setter Property="ResizeThumbTemplate" Value="{StaticResource GroupingNode.ResizeThumbTemplate}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:GroupingNode">
+                    <Border
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="4">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" MinHeight="30" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Border
+                                x:Name="PART_Header"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding HeaderBrush}">
+                                <ContentPresenter
+                                    Content="{TemplateBinding Header}"
+                                    ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                    ContentTemplateSelector="{TemplateBinding HeaderTemplateSelector}" />
+                            </Border>
+                            <Grid
+                                Grid.Row="1"
+                                Background="{TemplateBinding Background}"
+                                IsHitTestVisible="{TemplateBinding IsContentHitTestVisible}">
+                                <ContentPresenter
+                                    x:Name="PART_Content"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}" />
+                            </Grid>
+                            <Thumb
+                                x:Name="PART_ResizeThumb"
+                                Grid.Row="1"
+                                MinWidth="20"
+                                MinHeight="20"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Bottom"
+                                IsTabStop="False"
+                                Template="{TemplateBinding ResizeThumbTemplate}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style BasedOn="{StaticResource Nodify.GroupingNodeStyle}" TargetType="local:GroupingNode" />
+
+    <StaticResource x:Key="DefaultResizeThumbTemplate" ResourceKey="GroupingNode.ResizeThumbTemplate" />
+</ResourceDictionary>
