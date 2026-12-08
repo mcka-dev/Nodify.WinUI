@@ -4,19 +4,26 @@ param(
     [string] $WpfNodifyRoot,
 
     [switch] $ExpectParity = $true,
-    [switch] $RightClick
+    [switch] $RightClick,
+    [switch] $Playground
 )
 
 $ErrorActionPreference = 'Stop'
+if ($RightClick -and $Playground) { throw 'Select only one contract mode.' }
 $wpfProject = Join-Path $PSScriptRoot 'WpfReference\Nodify.Scenario.Wpf.Reference.csproj'
-$winuiProject = Join-Path $PSScriptRoot 'WinUI\Nodify.Scenario.WinUI.Client.csproj'
+$winuiProject = if ($Playground) {
+    Join-Path $PSScriptRoot '..\Nodify.WinUI.ContractClient\Nodify.WinUI.ContractClient.csproj'
+} else {
+    Join-Path $PSScriptRoot 'WinUI\Nodify.Scenario.WinUI.Client.csproj'
+}
+[string[]] $winuiArguments = if ($Playground) { @('-p:Platform=x64') } else { @() }
 $wpfNodify = (Resolve-Path -LiteralPath $WpfNodifyRoot).Path
 $wpfArguments = @("-p:WpfNodifyRoot=$wpfNodify", '-p:GeneratePackageOnBuild=false', '-p:GenerateDocumentationFile=false')
 
 
 dotnet build $wpfProject -c Release @wpfArguments
 if ($LASTEXITCODE -ne 0) { throw 'WPF reference build failed.' }
-dotnet build $winuiProject -c Release
+dotnet build $winuiProject -c Release @winuiArguments
 if ($LASTEXITCODE -ne 0) { throw 'WinUI client build failed.' }
 
 function Invoke-Scenario([string] $Executable, [string[]] $Arguments, [string] $Label) {
@@ -33,7 +40,8 @@ function Invoke-Scenario([string] $Executable, [string[]] $Arguments, [string] $
         if ($Arguments) { $options.ArgumentList = $Arguments }
         $process = Start-Process @options
         $null = $process.Handle
-        if (!$process.WaitForExit(30000)) {
+        $timeoutMs = if ($Playground) { 55000 } else { 30000 }
+        if (!$process.WaitForExit($timeoutMs)) {
             $process.Kill()
             throw "$Label timed out."
         }
@@ -59,10 +67,15 @@ function Invoke-Scenario([string] $Executable, [string[]] $Arguments, [string] $
 }
 
 # Run the two desktop clients sequentially so each window can receive focus.
-$wpfMode = if ($RightClick) { '--verify-right-click' }
-$winuiMode = if ($RightClick) { '--verify-right-click' } else { '--verify' }
+$wpfMode = if ($Playground) { '--verify-playground' } elseif ($RightClick) { '--verify-right-click' }
+$winuiMode = if ($Playground) { '--playground' } elseif ($RightClick) { '--verify-right-click' } else { '--verify' }
+$winuiExecutable = if ($Playground) {
+    Join-Path $PSScriptRoot '..\Nodify.WinUI.ContractClient\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\Nodify.WinUI.ContractClient.exe'
+} else {
+    Join-Path $PSScriptRoot 'WinUI\bin\Release\net10.0-windows10.0.26100.0\win-x64\Nodify.Scenario.WinUI.Client.exe'
+}
 $wpf = Invoke-Scenario -Executable (Join-Path $PSScriptRoot 'WpfReference\bin\Release\net10.0-windows\Nodify.Scenario.Wpf.Reference.exe') -Arguments $wpfMode -Label WPF
-$winui = Invoke-Scenario -Executable (Join-Path $PSScriptRoot 'WinUI\bin\Release\net10.0-windows10.0.26100.0\win-x64\Nodify.Scenario.WinUI.Client.exe') -Arguments $winuiMode -Label WinUI
+$winui = Invoke-Scenario -Executable $winuiExecutable -Arguments $winuiMode -Label WinUI
 
 
 $keys = @($wpf.Keys) + @($winui.Keys) | Sort-Object -Unique

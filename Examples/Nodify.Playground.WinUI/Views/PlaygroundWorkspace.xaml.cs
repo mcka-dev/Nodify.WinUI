@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Nodify.Events;
+using Nodify.Interactivity;
 using Windows.System;
 
 namespace Nodify.Playground.WinUI;
@@ -10,6 +11,7 @@ namespace Nodify.Playground.WinUI;
 public sealed partial class PlaygroundWorkspace : UserControl
 {
     private readonly FrameRateMonitor _frameRate;
+    private readonly PlaygroundGrid _grid;
 
     public PlaygroundViewModel Model { get; } = new();
     public PlaygroundEditor GraphEditor => Editor;
@@ -19,6 +21,17 @@ public sealed partial class PlaygroundWorkspace : UserControl
         InitializeComponent();
         Editor.Settings = Model;
         _frameRate = new FrameRateMonitor(Model.UpdateFrameRate);
+        _grid = new PlaygroundGrid(GridLayer, FineGrid, CoarseGrid);
+        GraphHost.SizeChanged += (_, _) => UpdateViewport();
+        Editor.ViewportUpdated += (_, _) => UpdateViewport();
+        Editor.ActiveNavigationLayerChanged += layer => LayerText.Text = layer == KeyboardNavigationLayerId.Nodes ? "Nodes" :
+            layer == KeyboardNavigationLayerId.Connections ? "Connections" :
+            layer == KeyboardNavigationLayerId.Decorators ? "Decorators" : "Custom";
+        Model.EditorSettings.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(PlaygroundEditorSettings.GridCellSize))
+                UpdateViewport();
+        };
         Loaded += (_, _) => _frameRate.SetEnabled(Model.ShowFrameRate);
         Unloaded += (_, _) => _frameRate.SetEnabled(false);
         Model.PropertyChanged += (_, args) =>
@@ -39,16 +52,29 @@ public sealed partial class PlaygroundWorkspace : UserControl
                 case nameof(Model.ShowFrameRate):
                     _frameRate.SetEnabled(IsLoaded && Model.ShowFrameRate);
                     break;
+                case nameof(Model.ShowGridLines):
+                    UpdateViewport();
+                    break;
+                case nameof(Model.IsLoading) when Model.IsLoading:
                 case nameof(Model.Graph):
-                    Editor.CancelRetarget();
-                    Editor.ViewportLocation = default;
-                    Editor.ViewportZoom = 1;
+                    Editor.CancelConnectionGestures();
                     break;
             }
         };
         UpdateConnectionTemplate();
         AddShortcut(VirtualKey.Delete, VirtualKeyModifiers.None, Model.DeleteSelectionCommand);
+        AddShortcut(VirtualKey.C, VirtualKeyModifiers.None, Model.CommentSelectionCommand);
         AddShortcut(VirtualKey.G, VirtualKeyModifiers.Control, Model.CommentSelectionCommand);
+    }
+
+    private void UpdateViewport()
+    {
+        if (Model.ShowGridLines)
+        {
+            _grid.Update(Editor.ViewportLocation, new Size(GraphHost.ActualWidth, GraphHost.ActualHeight),
+                Editor.ViewportZoom, Model.EditorSettings.GridCellSize);
+        }
+        Model.EditorSettings.UpdateViewport(Editor.ViewportLocation, Editor.ViewportSize, Editor.ViewportZoom);
     }
 
     private void UpdateConnectionTemplate()

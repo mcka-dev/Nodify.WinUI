@@ -24,7 +24,24 @@ internal static class PlaygroundGraphs
         }
     }
 
-    internal static NodifyEditorViewModel Generate(uint count, int seed, bool performance, bool connect, bool customPorts)
+    internal static List<NodeViewModel> GenerateNodes(NodesGeneratorSettings settings, bool performance)
+    {
+        if (performance)
+        {
+            int count = (int)settings.MinNodesCount;
+            if (count == 0)
+                return [];
+
+            int columns = count / (int)Math.Sqrt(count);
+            settings.NodeLocationGenerator = (_, index) => new(index % columns * 500, index / columns * 500);
+            return [.. RandomNodesGenerator.GenerateNodes<FlowNodeViewModel>(settings)];
+        }
+
+        return [.. RandomNodesGenerator.GenerateNodes<FlowNodeViewModel>(settings),
+            .. RandomNodesGenerator.GenerateNodes<VerticalNodeViewModel>(settings)];
+    }
+
+    internal static NodifyEditorViewModel CreateLoadFixture(uint count, int seed)
     {
         var random = new Random(seed);
         uint horizontal = (count + 1) / 2;
@@ -35,26 +52,23 @@ internal static class PlaygroundGraphs
             MaxInputCount = 4,
             MinOutputCount = 2,
             MaxOutputCount = 4,
-            UseCustomConnectors = customPorts
+            UseCustomConnectors = true
         };
-        if (performance)
-            settings.NodeLocationGenerator = (_, index) => Position(index);
+        settings.NodeLocationGenerator = (_, index) => Position(index);
 
         var graph = new NodifyEditorViewModel();
         graph.Nodes.AddRange(RandomNodesGenerator.GenerateNodes<FlowNodeViewModel>(settings));
         settings.MinNodesCount = settings.MaxNodesCount = count - horizontal;
         settings.NodeNameGenerator = (_, index) => $"Node {index + horizontal}";
-        if (performance)
-            settings.NodeLocationGenerator = (_, index) => Position(index + horizontal);
+        settings.NodeLocationGenerator = (_, index) => Position(index + horizontal);
         graph.Nodes.AddRange(RandomNodesGenerator.GenerateNodes<VerticalNodeViewModel>(settings));
-        if (connect)
-            Connect(graph, random);
+        Connect(graph, random);
         return graph;
 
         Point Position(uint index) => new((int)index % side * 480, (int)index / side * 480);
     }
 
-    internal static void Connect(NodifyEditorViewModel graph, Random random)
+    private static void Connect(NodifyEditorViewModel graph, Random random)
     {
         foreach (var edge in RandomNodesGenerator.GenerateConnections(graph.Nodes, random))
             graph.Schema.TryAddConnection(edge.Output, edge.Input);

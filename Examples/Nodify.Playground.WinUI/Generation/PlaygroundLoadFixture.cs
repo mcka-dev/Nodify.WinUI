@@ -52,7 +52,7 @@ public static class PlaygroundLoadFixture
 
     public static byte[] Generate()
     {
-        var graph = PlaygroundGraphs.Generate(NodeCount, Seed, performance: true, connect: true, customPorts: true);
+        var graph = PlaygroundGraphs.CreateLoadFixture(NodeCount, Seed);
         using var stream = new MemoryStream();
         using var json = new Utf8JsonWriter(stream);
         var ids = new Dictionary<NodeViewModel, int>(graph.Nodes.Count);

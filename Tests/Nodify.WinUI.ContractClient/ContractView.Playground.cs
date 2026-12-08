@@ -14,6 +14,7 @@ public sealed partial class ContractView
 {
     internal static async Task VerifyPlaygroundAsync(Window window, PlaygroundWorkspace workspace, bool nativeInput)
     {
+        await VerifyPlaygroundCommandsAsync(window, workspace, nativeInput);
         var editor = workspace.GraphEditor;
         var model = workspace.Model;
         var graph = model.Graph;
@@ -165,12 +166,6 @@ public sealed partial class ContractView
             loadFixture.Connections.All(edge => edge.Input.Connections.Contains(edge) && edge.Output.Connections.Contains(edge)),
             "The load graph must contain both orientations and all edges must be registered with both ports.");
         Console.WriteLine($"PASS Playground: saved load graph, {loadFixture.Nodes.Count} nodes and {loadFixture.Connections.Count} edges");
-        model.NodeCount = 12;
-        await model.GenerateCommand.ExecuteAsync(null);
-        await WaitForAsync(() => model.Graph.Nodes.Count == 12 && editor.Items.Count == 12, "Generated graph published to the editor");
-        Require(model.Graph.Nodes.OfType<VerticalNodeViewModel>().Count() == 6, "Generation must create nodes in both orientations.");
-        model.ResetCommand.Execute(null);
-        await WaitForAsync(() => editor.Items.Count == 4 && model.Graph.Connections.Count == 2, "Reset to starter graph");
         if (nativeInput)
         {
             model.ShowFrameRate = true;
@@ -178,7 +173,7 @@ public sealed partial class ContractView
             model.ShowFrameRate = false;
             Require(model.FrameRateText.Length == 0, "Disabling the frame-rate indicator must reset the last reading.");
         }
-        Console.WriteLine("PASS Playground: generated graph replacement and command-based reset");
+        Console.WriteLine("PASS Playground: commands, settings and editor state");
         return;
 
         Connector? PortOrNull(ConnectorViewModel port) =>

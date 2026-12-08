@@ -154,7 +154,7 @@
 
         <DataTemplate x:Key="CurveTemplate">
             <n:Connection
-                n:BaseConnection.IsSelectable="True"
+                n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
                 DisconnectCommand="{Binding DisconnectCommand}"
                 Source="{Binding Output.DisplayAnchor}"
                 SourceOffset="0,0"
@@ -170,7 +170,7 @@
 
         <DataTemplate x:Key="StraightTemplate">
             <n:LineConnection
-                n:BaseConnection.IsSelectable="True"
+                n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
                 DisconnectCommand="{Binding DisconnectCommand}"
                 Source="{Binding Output.DisplayAnchor}"
                 SourceOffset="0,0"
@@ -186,7 +186,7 @@
 
         <DataTemplate x:Key="CircuitTemplate">
             <n:CircuitConnection
-                n:BaseConnection.IsSelectable="True"
+                n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
                 DisconnectCommand="{Binding DisconnectCommand}"
                 Source="{Binding Output.DisplayAnchor}"
                 SourceOffset="0,0"
@@ -201,7 +201,7 @@
 
         <DataTemplate x:Key="StepTemplate">
             <n:StepConnection
-                n:BaseConnection.IsSelectable="True"
+                n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
                 DisconnectCommand="{Binding DisconnectCommand}"
                 Source="{Binding Output.DisplayAnchor}"
                 SourceOffset="0,0"
@@ -218,174 +218,412 @@
 
         <DataTemplate x:Key="PendingTemplate">
             <n:PendingConnection
-                AllowOnlyConnectors="False"
+                AllowOnlyConnectors="{Binding Settings.AllowConnectingToConnectorsOnly}"
                 CompletedCommand="{Binding Graph.CreateConnectionCommand}"
-                EnablePreview="True"
-                EnableSnapping="True"
+                Content="{Binding PreviewText}"
+                EnablePreview="{Binding Settings.EnablePendingConnectionPreview}"
+                EnableSnapping="{Binding Settings.EnablePendingConnectionSnapping}"
                 PreviewTarget="{Binding PreviewTarget, Mode=TwoWay}"
-                Source="{Binding Source, Mode=TwoWay}" />
+                Source="{Binding Source, Mode=TwoWay}">
+                <n:PendingConnection.Template>
+                    <ControlTemplate TargetType="n:PendingConnection">
+                        <Grid IsHitTestVisible="False">
+                            <n:Connection
+                                ArrowEnds="None"
+                                Direction="{TemplateBinding Direction}"
+                                Source="{TemplateBinding SourceAnchor}"
+                                SourceOffsetMode="None"
+                                SourceOrientation="{Binding Source.Node.Orientation}"
+                                Spacing="0"
+                                Stroke="{TemplateBinding Stroke}"
+                                StrokeDashArray="{TemplateBinding StrokeDashArray}"
+                                StrokeThickness="{TemplateBinding StrokeThickness}"
+                                Target="{TemplateBinding TargetAnchor}"
+                                TargetOffsetMode="None"
+                                TargetOrientation="{Binding TargetOrientation}" />
+                            <Canvas>
+                                <Grid
+                                    x:Name="PART_Preview"
+                                    Visibility="Collapsed">
+                                    <Border
+                                        x:Name="PendingPreviewCard"
+                                        Margin="16,16,0,0"
+                                        Padding="{TemplateBinding Padding}"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="4"
+                                        Visibility="{Binding PreviewVisibility}">
+                                        <ContentPresenter Content="{TemplateBinding Content}" />
+                                    </Border>
+                                </Grid>
+                            </Canvas>
+                            <Canvas x:Name="PART_HotKeys" />
+                        </Grid>
+                    </ControlTemplate>
+                </n:PendingConnection.Template>
+            </n:PendingConnection>
         </DataTemplate>
     </UserControl.Resources>
-
-    <Grid RowDefinitions="Auto,*">
-        <Grid
-            Padding="16,8"
+    <Grid RowDefinitions="Auto,*,Auto">
+        <CommandBar
+            HorizontalContentAlignment="Left"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
-            ColumnDefinitions="*,Auto">
-            <CommandBar
-                HorizontalAlignment="Left"
-                Background="Transparent"
-                DefaultLabelPosition="Right">
-                <AppBarButton
-                    Command="{x:Bind Model.GenerateCommand}"
-                    Icon="Add"
-                    Label="Generate" />
-                <AppBarButton
-                    Command="{x:Bind Model.ResetCommand}"
-                    Icon="Refresh"
-                    Label="Reset" />
+            DefaultLabelPosition="Right">
+            <AppBarButton
+                Command="{x:Bind Model.GenerateCommand}"
+                Icon="Add"
+                Label="Generate nodes" />
+            <AppBarButton
+                Command="{x:Bind Model.PerformanceCommand}"
+                Icon="Play"
+                Label="Performance test" />
+            <AppBarButton
+                Command="{x:Bind Model.ToggleConnectionsCommand}"
+                Icon="Link"
+                Label="{x:Bind Model.ConnectNodesText, Mode=OneWay}" />
+            <AppBarButton
+                Command="{x:Bind Model.ResetCommand}"
+                Icon="Refresh"
+                Label="Reset playground" />
+            <CommandBar.SecondaryCommands>
                 <AppBarButton
                     Command="{x:Bind Editor.Commands.FitToScreen}"
-                    Icon="Zoom"
-                    Label="Fit" />
+                    Label="Fit to screen" />
                 <AppBarButton
                     Command="{x:Bind Model.CommentSelectionCommand}"
-                    Icon="Comment"
-                    Label="Comment" />
+                    Label="Comment selection" />
                 <AppBarButton
                     Command="{x:Bind Model.DeleteSelectionCommand}"
-                    Icon="Delete"
-                    Label="Delete" />
-                <CommandBar.SecondaryCommands>
-                    <AppBarButton Command="{x:Bind Model.ConnectNodesCommand}" Label="Connect nodes" />
-                    <AppBarButton Command="{x:Bind Model.ClearConnectionsCommand}" Label="Clear connections" />
-                    <AppBarButton Command="{x:Bind Model.PerformanceCommand}" Label="Generate performance grid" />
-                    <AppBarButton Command="{x:Bind Model.LoadFixtureCommand}" Label="Load 1,000-node fixture" />
-                </CommandBar.SecondaryCommands>
-            </CommandBar>
-            <StackPanel
-                Grid.Column="1"
-                Margin="8,0,0,0"
-                VerticalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="8">
-                <TextBlock Text="{x:Bind Model.GraphSummary, Mode=OneWay}" />
-                <TextBlock Text="{x:Bind Model.FrameRateText, Mode=OneWay}" Visibility="{x:Bind Model.ShowFrameRate, Mode=OneWay}" />
-            </StackPanel>
-        </Grid>
+                    Label="Delete selection" />
+                <AppBarButton
+                    Command="{x:Bind Model.LoadStarterGraphCommand}"
+                    Label="Load starter graph" />
+                <AppBarButton
+                    Command="{x:Bind Model.LoadFixtureCommand}"
+                    Label="Load 1,000-node fixture" />
+            </CommandBar.SecondaryCommands>
+        </CommandBar>
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,216">
-            <local:PlaygroundEditor
-                x:Name="Editor"
-                Connections="{x:Bind Model.Graph.Connections, Mode=OneWay}"
-                DisconnectConnectorCommand="{x:Bind Model.Graph.DisconnectConnectorCommand, Mode=OneWay}"
-                DisplayConnectionsOnTop="{x:Bind Model.DisplayConnectionsOnTop, Mode=OneWay}"
-                ItemTemplateSelector="{StaticResource NodeTemplates}"
-                ItemsSource="{x:Bind Model.Graph.Nodes, Mode=OneWay}"
-                PendingConnection="{x:Bind Model.Graph.PendingConnection, Mode=OneWay}"
-                PendingConnectionTemplate="{StaticResource PendingTemplate}"
-                SelectedConnections="{x:Bind Model.Graph.SelectedConnections, Mode=OneWay}"
-                SelectedItems="{x:Bind Model.Graph.SelectedNodes, Mode=OneWay}" />
-
-            <n:Minimap
-                x:Name="Map"
-                Width="144"
-                Height="100"
-                Margin="8"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Bottom"
-                ItemLocationMemberPath="Location"
-                ItemsExtent="{x:Bind Editor.ItemsExtent, Mode=OneWay}"
-                ItemsSource="{x:Bind Model.Graph.Nodes, Mode=OneWay}"
-                ResizeToViewport="True"
-                ViewportLocation="{x:Bind Editor.ViewportLocation, Mode=TwoWay}"
-                ViewportSize="{x:Bind Editor.ViewportSize, Mode=OneWay}"
-                Visibility="{x:Bind Model.ShowMinimap, Mode=OneWay}"
-                Zoom="OnMinimapZoom">
-                <n:Minimap.ItemTemplate>
-                    <DataTemplate>
-                        <Rectangle
-                            Width="128"
-                            Height="48"
-                            Fill="{ThemeResource AccentFillColorDefaultBrush}" />
-                    </DataTemplate>
-                </n:Minimap.ItemTemplate>
-            </n:Minimap>
-
-            <TextBlock
-                Margin="12"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Bottom"
-                IsHitTestVisible="False"
-                Text="{x:Bind Model.Graph.PendingConnection.PreviewText, Mode=OneWay}" />
-
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="268,*">
             <ScrollViewer
-                Grid.Column="1"
-                Padding="16"
+                Padding="8"
                 Background="{ThemeResource LayerFillColorDefaultBrush}">
-                <StackPanel Spacing="4">
-                    <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Settings" />
+                <StackPanel Spacing="8">
                     <TextBox
                         x:Name="SettingsFilter"
                         PlaceholderText="Filter settings"
                         Text="{x:Bind Model.SettingsFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    <ComboBox
-                        x:Name="RouteSetting"
+                    <Expander
                         HorizontalAlignment="Stretch"
-                        Header="Connection route"
-                        SelectedIndex="{x:Bind Model.ConnectionStyle, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connection route'}">
-                        <ComboBoxItem Content="Curve" />
-                        <ComboBoxItem Content="Line" />
-                        <ComboBoxItem Content="Circuit" />
-                        <ComboBoxItem Content="Step" />
-                    </ComboBox>
-                    <CheckBox
-                        Content="Accent node template"
-                        IsChecked="{x:Bind Model.AlternateNodeTemplate, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Accent node template'}" />
-                    <CheckBox
-                        Content="Connections on top"
-                        IsChecked="{x:Bind Model.DisplayConnectionsOnTop, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connections on top'}" />
-                    <CheckBox
-                        Content="Sticky connections"
-                        IsChecked="{x:Bind Model.StickyConnections, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Sticky connections'}" />
-                    <CheckBox
-                        Content="Snap retarget preview"
-                        IsChecked="{x:Bind Model.SnapRetarget, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Snap retarget preview'}" />
-                    <CheckBox
-                        Content="Show minimap"
-                        IsChecked="{x:Bind Model.ShowMinimap, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Show minimap'}" />
-                    <CheckBox
-                        Content="Show frame rate"
-                        IsChecked="{x:Bind Model.ShowFrameRate, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Show frame rate'}" />
-                    <CheckBox
-                        Content="Generate custom ports"
-                        IsChecked="{x:Bind Model.CustomPorts, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Generate custom ports'}" />
-                    <CheckBox
-                        Content="Connect generated nodes"
-                        IsChecked="{x:Bind Model.ConnectGeneratedNodes, Mode=TwoWay}"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connect generated nodes'}" />
-                    <NumberBox
+                        HorizontalContentAlignment="Stretch"
+                        Header="Playground settings"
+                        IsExpanded="True">
+                        <StackPanel Spacing="4">
+                            <CheckBox
+                                Content="Connect generated nodes"
+                                IsChecked="{x:Bind Model.ConnectGeneratedNodes, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connect generated nodes'}" />
+                            <CheckBox
+                                Content="Async loading"
+                                IsChecked="{x:Bind Model.AsyncLoading, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Async loading'}" />
+                            <NumberBox
+                                Header="Min nodes"
+                                Minimum="0"
+                                Maximum="5000"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.MinNodes, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Min nodes'}" />
+                            <NumberBox
+                                Header="Max nodes"
+                                Minimum="0"
+                                Maximum="5000"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.MaxNodes, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Max nodes'}" />
+                            <NumberBox
+                                Header="Min connectors"
+                                Minimum="0"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.MinConnectors, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Min connectors'}" />
+                            <NumberBox
+                                Header="Max connectors"
+                                Minimum="0"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.MaxConnectors, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Max connectors'}" />
+                            <NumberBox
+                                Header="Performance test nodes"
+                                Minimum="0"
+                                Maximum="5000"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.PerformanceTestNodes, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Performance test nodes'}" />
+                            <CheckBox
+                                Content="Generate custom ports"
+                                IsChecked="{x:Bind Model.CustomPorts, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Generate custom ports'}" />
+                            <CheckBox
+                                Content="Show minimap"
+                                IsChecked="{x:Bind Model.ShowMinimap, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Show minimap'}" />
+                            <CheckBox
+                                Content="Disable minimap controls"
+                                IsChecked="{x:Bind Model.EditorSettings.DisableMinimapControls, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Disable minimap controls'}" />
+                            <CheckBox
+                                Content="Minimap resize to viewport"
+                                IsChecked="{x:Bind Model.EditorSettings.ResizeToViewport, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Minimap resize to viewport'}" />
+                            <NumberBox
+                                Header="Minimap max viewport offset X"
+                                Minimum="0"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.MinimapOffsetX, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Minimap max viewport offset X'}" />
+                            <NumberBox
+                                Header="Minimap max viewport offset Y"
+                                Minimum="0"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.MinimapOffsetY, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Minimap max viewport offset Y'}" />
+                            <CheckBox
+                                Content="Show grid lines"
+                                IsChecked="{x:Bind Model.ShowGridLines, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Show grid lines'}" />
+                        </StackPanel>
+                    </Expander>
+                    <Expander
                         HorizontalAlignment="Stretch"
-                        Header="Generated node count"
-                        Maximum="5000"
-                        Minimum="2"
-                        SpinButtonPlacementMode="Compact"
-                        Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Generated node count'}"
-                        Value="{x:Bind Model.NodeCount, Mode=TwoWay}" />
-                    <TextBlock
-                        Margin="0,8,0,0"
-                        Text="Ctrl+drag an attached input to move its connections. Press Esc to cancel. Double-click a connection to insert a knot."
-                        TextWrapping="Wrap" />
+                        HorizontalContentAlignment="Stretch"
+                        Header="Editor settings"
+                        IsExpanded="True">
+                        <StackPanel Spacing="4">
+                            <CheckBox
+                                Content="Realtime selection"
+                                IsChecked="{x:Bind Model.EditorSettings.EnableRealtimeSelection, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Realtime selection'}" />
+                            <CheckBox
+                                Content="Selectable nodes"
+                                IsChecked="{x:Bind Model.EditorSettings.SelectableNodes, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Selectable nodes'}" />
+                            <CheckBox
+                                Content="Draggable nodes"
+                                IsChecked="{x:Bind Model.EditorSettings.DraggableNodes, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Draggable nodes'}" />
+                            <CheckBox
+                                Content="Multiple node selection"
+                                IsChecked="{x:Bind Model.EditorSettings.CanSelectMultipleNodes, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Multiple node selection'}" />
+                            <CheckBox
+                                Content="Selectable connections"
+                                IsChecked="{x:Bind Model.EditorSettings.SelectableConnections, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Selectable connections'}" />
+                            <CheckBox
+                                Content="Multiple connection selection"
+                                IsChecked="{x:Bind Model.EditorSettings.CanSelectMultipleConnections, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Multiple connection selection'}" />
+                            <CheckBox
+                                Content="Pending connection snapping"
+                                IsChecked="{x:Bind Model.EditorSettings.EnablePendingConnectionSnapping, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Pending connection snapping'}" />
+                            <CheckBox
+                                Content="Pending connection preview"
+                                IsChecked="{x:Bind Model.EditorSettings.EnablePendingConnectionPreview, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Pending connection preview'}" />
+                            <CheckBox
+                                Content="Disable drop connection on node"
+                                IsChecked="{x:Bind Model.EditorSettings.AllowConnectingToConnectorsOnly, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Disable drop connection on node'}" />
+                            <CheckBox
+                                Content="Disable auto panning"
+                                IsChecked="{x:Bind Model.EditorSettings.DisableAutoPanning, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Disable auto panning'}" />
+                            <CheckBox
+                                Content="Disable panning"
+                                IsChecked="{x:Bind Model.EditorSettings.DisablePanning, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Disable panning'}" />
+                            <CheckBox
+                                Content="Disable zooming"
+                                IsChecked="{x:Bind Model.EditorSettings.DisableZooming, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Disable zooming'}" />
+                            <NumberBox
+                                Header="Grid spacing"
+                                Minimum="1"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.GridSpacing, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Grid spacing'}" />
+                            <NumberBox
+                                Header="Location X"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.LocationX, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Location X'}" />
+                            <NumberBox
+                                Header="Location Y"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.LocationY, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Location Y'}" />
+                            <NumberBox
+                                Header="Zoom"
+                                Minimum="0.1"
+                                SmallChange="0.1"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.Zoom, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Zoom'}" />
+                            <NumberBox
+                                Header="Min zoom"
+                                Minimum="0.1"
+                                SmallChange="0.1"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.MinZoom, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Min zoom'}" />
+                            <NumberBox
+                                Header="Max zoom"
+                                Minimum="0.1"
+                                SmallChange="0.1"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.MaxZoom, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Max zoom'}" />
+                            <NumberBox
+                                Header="Auto panning speed"
+                                Minimum="0"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.AutoPanningSpeed, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Auto panning speed'}" />
+                            <NumberBox
+                                Header="Auto panning edge distance"
+                                Minimum="0"
+                                SpinButtonPlacementMode="Compact"
+                                Value="{x:Bind Model.EditorSettings.AutoPanningEdgeDistance, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Auto panning edge distance'}" />
+                            <ComboBox
+                                x:Name="RouteSetting"
+                                HorizontalAlignment="Stretch"
+                                Header="Connection route"
+                                SelectedIndex="{x:Bind Model.ConnectionStyle, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connection route'}">
+                                <ComboBoxItem Content="Curve" />
+                                <ComboBoxItem Content="Line" />
+                                <ComboBoxItem Content="Circuit" />
+                                <ComboBoxItem Content="Step" />
+                            </ComboBox>
+                            <CheckBox
+                                Content="Accent node template"
+                                IsChecked="{x:Bind Model.AlternateNodeTemplate, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Accent node template'}" />
+                            <CheckBox
+                                Content="Connections on top"
+                                IsChecked="{x:Bind Model.DisplayConnectionsOnTop, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Connections on top'}" />
+                            <CheckBox
+                                Content="Sticky connections"
+                                IsChecked="{x:Bind Model.StickyConnections, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Sticky connections'}" />
+                            <CheckBox
+                                Content="Snap retarget preview"
+                                IsChecked="{x:Bind Model.SnapRetarget, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Snap retarget preview'}" />
+                            <CheckBox
+                                Content="Show frame rate"
+                                IsChecked="{x:Bind Model.ShowFrameRate, Mode=TwoWay}"
+                                Visibility="{x:Bind Model.SettingsFilter, Mode=OneWay, Converter={StaticResource Filter}, ConverterParameter='Show frame rate'}" />
+                        </StackPanel>
+                    </Expander>
                 </StackPanel>
             </ScrollViewer>
+            <Grid
+                x:Name="GraphHost"
+                Grid.Column="1"
+                Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                <Grid
+                    x:Name="GridLayer"
+                    IsHitTestVisible="False"
+                    Visibility="{x:Bind Model.ShowGridLines, Mode=OneWay}">
+                    <Path
+                        x:Name="CoarseGrid"
+                        Opacity="0.30"
+                        Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Path
+                        x:Name="FineGrid"
+                        Opacity="0.15"
+                        Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+                <local:PlaygroundEditor
+                    x:Name="Editor"
+                    AutoPanEdgeDistance="{x:Bind Model.EditorSettings.AutoPanningEdgeDistance, Mode=OneWay}"
+                    AutoPanSpeed="{x:Bind Model.EditorSettings.AutoPanningSpeed, Mode=OneWay}"
+                    Background="Transparent"
+                    CanSelectMultipleConnections="{x:Bind Model.EditorSettings.CanSelectMultipleConnections, Mode=OneWay}"
+                    CanSelectMultipleItems="{x:Bind Model.EditorSettings.CanSelectMultipleNodes, Mode=OneWay}"
+                    Connections="{x:Bind Model.Graph.Connections, Mode=OneWay}"
+                    DisableAutoPanning="{x:Bind Model.EditorSettings.DisableAutoPanning, Mode=OneWay}"
+                    DisablePanning="{x:Bind Model.EditorSettings.DisablePanning, Mode=OneWay}"
+                    DisableZooming="{x:Bind Model.EditorSettings.DisableZooming, Mode=OneWay}"
+                    DisconnectConnectorCommand="{x:Bind Model.Graph.DisconnectConnectorCommand, Mode=OneWay}"
+                    DisplayConnectionsOnTop="{x:Bind Model.DisplayConnectionsOnTop, Mode=OneWay}"
+                    EnableRealtimeSelection="{x:Bind Model.EditorSettings.EnableRealtimeSelection, Mode=OneWay}"
+                    GridCellSize="{x:Bind Model.EditorSettings.GridCellSize, Mode=OneWay}"
+                    IsEnabled="{x:Bind Model.IsGraphReady, Mode=OneWay}"
+                    ItemTemplateSelector="{StaticResource NodeTemplates}"
+                    ItemsSource="{x:Bind Model.Graph.Nodes, Mode=OneWay}"
+                    MaxViewportZoom="{x:Bind Model.EditorSettings.MaxZoom, Mode=OneWay}"
+                    MinViewportZoom="{x:Bind Model.EditorSettings.MinZoom, Mode=OneWay}"
+                    PendingConnection="{x:Bind Model.Graph.PendingConnection, Mode=OneWay}"
+                    PendingConnectionTemplate="{StaticResource PendingTemplate}"
+                    SelectedConnections="{x:Bind Model.Graph.SelectedConnections, Mode=OneWay}"
+                    SelectedItems="{x:Bind Model.Graph.SelectedNodes, Mode=OneWay}"
+                    ViewportLocation="{x:Bind Model.EditorSettings.ViewportLocation, Mode=TwoWay}"
+                    ViewportZoom="{x:Bind Model.EditorSettings.Zoom, Mode=TwoWay}" />
+
+                <n:Minimap
+                    x:Name="Map"
+                    Width="144"
+                    Height="100"
+                    Margin="8"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    IsReadOnly="{x:Bind Model.EditorSettings.DisableMinimapControls, Mode=OneWay}"
+                    ItemLocationMemberPath="Location"
+                    ItemsExtent="{x:Bind Editor.ItemsExtent, Mode=OneWay}"
+                    ItemsSource="{x:Bind Model.Graph.Nodes, Mode=OneWay}"
+                    MaxViewportOffset="{x:Bind Model.EditorSettings.MinimapMaxViewportOffset, Mode=OneWay}"
+                    ResizeToViewport="{x:Bind Model.EditorSettings.ResizeToViewport, Mode=OneWay}"
+                    ViewportLocation="{x:Bind Editor.ViewportLocation, Mode=TwoWay}"
+                    ViewportSize="{x:Bind Editor.ViewportSize, Mode=OneWay}"
+                    Visibility="{x:Bind Model.ShowMinimap, Mode=OneWay}"
+                    Zoom="OnMinimapZoom">
+                    <n:Minimap.ItemTemplate>
+                        <DataTemplate>
+                            <Rectangle
+                                Width="150"
+                                Height="130"
+                                Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                        </DataTemplate>
+                    </n:Minimap.ItemTemplate>
+                </n:Minimap>
+            </Grid>
+        </Grid>
+
+        <Grid
+            Grid.Row="2"
+            Padding="8,4"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            ColumnDefinitions="*,Auto">
+            <TextBlock Text="{x:Bind Model.GraphSummary, Mode=OneWay}" />
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8">
+                <TextBlock x:Name="LayerText" />
+                <TextBlock Text="{x:Bind Model.EditorSettings.ViewportText, Mode=OneWay}" />
+                <TextBlock
+                    Text="{x:Bind Model.FrameRateText, Mode=OneWay}"
+                    Visibility="{x:Bind Model.ShowFrameRate, Mode=OneWay}" />
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>

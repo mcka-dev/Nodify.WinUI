@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(WpfNodifyRoot)\Nodify\Nodify.csproj" />
+    <ProjectReference Include="$(WpfNodifyRoot)\Examples\Nodify.Playground\Nodify.Playground.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />

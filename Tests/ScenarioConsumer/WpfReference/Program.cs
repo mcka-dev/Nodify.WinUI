@@ -21,6 +21,8 @@ internal static class Program
         // Isolate scripted viewport movement from automatic focus when the window opens.
         NodifyEditor.AutoFocusFirstElement = false;
         NodifyEditor.AutoPanOnNodeFocus = false;
+        if (args.Contains("--verify-playground"))
+            return PlaygroundBaselineChecks.Run();
         if (args.Contains("--verify-right-click"))
             return RunRightClick();
         var cards = new ObservableCollection<GraphNode>(Enumerable.Range(0, 95).Select(NewCard));

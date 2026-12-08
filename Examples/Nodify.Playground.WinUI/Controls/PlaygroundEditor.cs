@@ -36,6 +36,12 @@ public sealed class PlaygroundEditor : NodifyEditor
 
     internal void CancelRetarget() => ActiveRetarget?.Cancel();
 
+    internal void CancelConnectionGestures()
+    {
+        CancelRetarget();
+        _pendingSource?.CancelConnecting();
+    }
+
     internal void ApplyNodeTemplates(DataTemplateSelector selector)
     {
         CancelRetarget();
@@ -53,6 +59,8 @@ public sealed class PlaygroundEditor : NodifyEditor
         if (element is ItemContainer container && item is NodeViewModel node)
         {
             container.ContentTemplate = ItemTemplateSelector?.SelectTemplate(node, container) ?? ItemTemplate;
+            container.SetBinding(ItemContainer.IsSelectableProperty, SettingBinding(nameof(PlaygroundEditorSettings.SelectableNodes)));
+            container.SetBinding(ItemContainer.IsDraggableProperty, SettingBinding(nameof(PlaygroundEditorSettings.DraggableNodes)));
             container.SetBinding(ItemContainer.LocationProperty, new Binding
             {
                 Source = node,
@@ -62,10 +70,18 @@ public sealed class PlaygroundEditor : NodifyEditor
         }
     }
 
+    private Binding SettingBinding(string property) => new()
+    {
+        Source = Settings.EditorSettings,
+        Path = new PropertyPath(property)
+    };
+
     protected override void ClearContainerForItemOverride(DependencyObject element, object item)
     {
         if (element is ItemContainer container)
         {
+            container.ClearValue(ItemContainer.IsSelectableProperty);
+            container.ClearValue(ItemContainer.IsDraggableProperty);
             container.ClearValue(ContentControl.ContentTemplateProperty);
             container.ClearValue(ItemContainer.LocationProperty);
         }

@@ -1,7 +1,11 @@
-﻿namespace Nodify.Playground
+using Microsoft.UI.Xaml;
+
+namespace Nodify.Playground
 {
     public class PendingConnectionViewModel : ObservableObject
     {
+        public WinUI.PlaygroundEditorSettings? Settings { get; internal set; }
+
         private NodifyEditorViewModel _graph = default!;
         public NodifyEditorViewModel Graph
         {
@@ -39,8 +43,14 @@
         public string? PreviewText
         {
             get => _previewText;
-            set => SetProperty(ref _previewText, value);
+            set
+            {
+                if (SetProperty(ref _previewText, value))
+                    OnPropertyChanged(nameof(PreviewVisibility));
+            }
         }
+
+        public Visibility PreviewVisibility => string.IsNullOrEmpty(PreviewText) ? Visibility.Collapsed : Visibility.Visible;
 
         private Orientation _targetOrientation;
         public Orientation TargetOrientation

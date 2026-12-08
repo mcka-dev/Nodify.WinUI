@@ -246,6 +246,10 @@ internal static class RightClickChecks
         try
         {
             Require(PInvoke.SetCursorPos(point.X, point.Y), "Unable to move the cursor.");
+            // WPF can handle a queued mouse move after a button batch sent in the same dispatcher turn.
+            await Task.Delay(50);
+            Require(PInvoke.GetCursorPos(out DrawingPoint ready) && ready == point,
+                "The cursor moved before the WPF test click.");
             var down = new INPUT { type = INPUT_TYPE.INPUT_MOUSE };
             down.Anonymous.mi.dwFlags = MOUSE_EVENT_FLAGS.MOUSEEVENTF_RIGHTDOWN;
             var up = down;
