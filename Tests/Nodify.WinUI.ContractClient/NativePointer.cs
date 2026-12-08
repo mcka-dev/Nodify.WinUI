@@ -17,14 +17,34 @@ internal static partial class NativePointer
         return new DrawingPoint(screen.X, screen.Y);
     }
 
-    internal static Task ClickAsync(Window window, DrawingPoint position, bool rightButton, bool control, Func<bool> released)
+    internal static Task ClickAsync(Window window, DrawingPoint position, bool rightButton, bool control, Func<bool> released,
+        Func<bool>? pressed = null)
         => WithPointerAsync(window, position, position, async _ =>
         {
             var down = Mouse(rightButton ? MOUSE_EVENT_FLAGS.MOUSEEVENTF_RIGHTDOWN : MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTDOWN);
             var up = Mouse(rightButton ? MOUSE_EVENT_FLAGS.MOUSEEVENTF_RIGHTUP : MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTUP);
             await WithControlAsync(control, async () =>
             {
-                Send([down, up]);
+                if (pressed == null)
+                {
+                    Send([down, up]);
+                }
+                else
+                {
+                    RequireInput(PInvoke.SetCursorPos(position.X, position.Y) &&
+                        PInvoke.GetCursorPos(out DrawingPoint current) && current == position,
+                        $"Unable to place the cursor at {position}.");
+                    await Task.Delay(50);
+                    Send([down]);
+                    try
+                    {
+                        await WaitForAsync(pressed, "Waiting for the item's native pointer press");
+                    }
+                    finally
+                    {
+                        Send([up]);
+                    }
+                }
                 await WaitForAsync(released, "Waiting for the item's native pointer release");
             });
         });

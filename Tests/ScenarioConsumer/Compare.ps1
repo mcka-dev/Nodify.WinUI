@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)]
     [string] $WpfNodifyRoot,
 
-    [switch] $ExpectParity = $true
+    [switch] $ExpectParity = $true,
+    [switch] $RightClick
 )
 
 $ErrorActionPreference = 'Stop'
@@ -58,8 +59,10 @@ function Invoke-Scenario([string] $Executable, [string[]] $Arguments, [string] $
 }
 
 # Run the two desktop clients sequentially so each window can receive focus.
-$wpf = Invoke-Scenario -Executable (Join-Path $PSScriptRoot 'WpfReference\bin\Release\net10.0-windows\Nodify.Scenario.Wpf.Reference.exe') -Label WPF
-$winui = Invoke-Scenario -Executable (Join-Path $PSScriptRoot 'WinUI\bin\Release\net10.0-windows10.0.26100.0\win-x64\Nodify.Scenario.WinUI.Client.exe') -Arguments '--verify' -Label WinUI
+$wpfMode = if ($RightClick) { '--verify-right-click' }
+$winuiMode = if ($RightClick) { '--verify-right-click' } else { '--verify' }
+$wpf = Invoke-Scenario -Executable (Join-Path $PSScriptRoot 'WpfReference\bin\Release\net10.0-windows\Nodify.Scenario.Wpf.Reference.exe') -Arguments $wpfMode -Label WPF
+$winui = Invoke-Scenario -Executable (Join-Path $PSScriptRoot 'WinUI\bin\Release\net10.0-windows10.0.26100.0\win-x64\Nodify.Scenario.WinUI.Client.exe') -Arguments $winuiMode -Label WinUI
 
 
 $keys = @($wpf.Keys) + @($winui.Keys) | Sort-Object -Unique

@@ -16,11 +16,13 @@ namespace ScenarioConsumer.WpfReference;
 internal static class Program
 {
     [STAThread]
-    public static int Main()
+    public static int Main(string[] args)
     {
         // Isolate scripted viewport movement from automatic focus when the window opens.
         NodifyEditor.AutoFocusFirstElement = false;
         NodifyEditor.AutoPanOnNodeFocus = false;
+        if (args.Contains("--verify-right-click"))
+            return RunRightClick();
         var cards = new ObservableCollection<GraphNode>(Enumerable.Range(0, 95).Select(NewCard));
         var style = new Style(typeof(ItemContainer));
         style.Setters.Add(new Setter(FrameworkElement.WidthProperty, CardWidth));
@@ -43,6 +45,27 @@ internal static class Program
             try
             {
                 await RunAsync(editor, cards);
+                app.Shutdown(0);
+            }
+            catch (Exception error)
+            {
+                Console.Error.WriteLine(error);
+                app.Shutdown(1);
+            }
+        };
+        return app.Run(window);
+    }
+
+    private static int RunRightClick()
+    {
+        var editor = RightClickChecks.CreateEditor();
+        var window = new Window { Title = "Nodify WPF right-click contract", Width = 480, Height = 320, Content = editor };
+        var app = new Application();
+        window.Loaded += async (_, _) =>
+        {
+            try
+            {
+                await RightClickChecks.VerifyAsync(window, editor);
                 app.Shutdown(0);
             }
             catch (Exception error)

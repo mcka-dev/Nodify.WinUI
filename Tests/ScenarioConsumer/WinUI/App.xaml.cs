@@ -37,6 +37,12 @@ public sealed partial class App : Application
     private void OpenWindow()
     {
         string[] commandLine = Environment.GetCommandLineArgs();
+        if (commandLine.Contains("--verify-right-click"))
+        {
+            OpenRightClickWindow();
+            return;
+        }
+
         bool verifyNative = commandLine.Contains("--verify-native");
         bool verify = verifyNative || commandLine.Contains("--verify");
         var cards = new ObservableCollection<ScenarioCard>(Enumerable.Range(0, verify ? 95 : 96).Select(NewCard));
@@ -78,6 +84,35 @@ public sealed partial class App : Application
             };
         }
         _window.Activate();
+    }
+
+    private void OpenRightClickWindow()
+    {
+        var editor = RightClickChecks.CreateEditor();
+        var root = new Grid { Children = { editor } };
+        var window = new Window { Title = "Nodify WinUI right-click contract", Content = root };
+        _window = window;
+        window.AppWindow.Resize(new SizeInt32(860, 520));
+        window.AppWindow.Move(new PointInt32(30, 50));
+        Environment.ExitCode = 1;
+        editor.Loaded += async (_, _) =>
+        {
+            try
+            {
+                await RightClickChecks.VerifyAsync(window, editor);
+                Environment.ExitCode = 0;
+            }
+            catch (Exception error)
+            {
+                Console.Error.WriteLine(error);
+            }
+            finally
+            {
+                window.Close();
+                Exit();
+            }
+        };
+        window.Activate();
     }
 
     internal static ScenarioCard NewCard(int index)

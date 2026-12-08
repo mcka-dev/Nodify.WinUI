@@ -18,6 +18,7 @@
     <Compile Include="..\CurveCase.cs" Link="CurveCase.cs" />
     <Compile Include="..\ScenarioCases.cs" Link="ScenarioCases.cs" />
     <Compile Include="..\ViewportChecks.cs" Link="ViewportChecks.cs" />
+    <Compile Include="..\RightClickChecks.cs" Link="RightClickChecks.cs" />
     <Compile Include="..\..\Nodify.WinUI.ContractClient\NativePointer.cs" Link="NativePointer.cs" />
     <Compile Include="..\..\Nodify.WinUI.ContractClient\NativePointer.CameraGestures.cs" Link="NativePointer.CameraGestures.cs" />
   </ItemGroup>

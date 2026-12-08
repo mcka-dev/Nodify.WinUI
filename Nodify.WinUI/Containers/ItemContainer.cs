@@ -21,6 +21,9 @@ public partial class ItemContainer : ContentControl, INodifyCanvasItem
     public static readonly DependencyProperty IsPreviewingLocationProperty = DependencyProperty.Register(
         nameof(IsPreviewingLocation), typeof(bool), typeof(ItemContainer), new PropertyMetadata(false));
 
+    public static readonly DependencyProperty HasCustomContextMenuProperty = DependencyProperty.Register(
+        nameof(HasCustomContextMenu), typeof(bool), typeof(ItemContainer), new PropertyMetadata(false));
+
     private uint? _pointerId;
     private NodifyEditor? _dragEditor;
     private Point _pressPosition;
@@ -65,6 +68,23 @@ public partial class ItemContainer : ContentControl, INodifyCanvasItem
         get => (bool)GetValue(IsPreviewingLocationProperty);
         protected internal set => SetValue(IsPreviewingLocationProperty, value);
     }
+
+    /// <summary>Gets or sets whether the container uses a consumer-provided context menu.</summary>
+    public bool HasCustomContextMenu
+    {
+        get => (bool)GetValue(HasCustomContextMenuProperty);
+        set => SetValue(HasCustomContextMenuProperty, value);
+    }
+
+    /// <summary>Gets whether the container has a context flyout or a consumer-provided context menu.</summary>
+    public bool HasContextMenu => ContextFlyout != null || HasCustomContextMenu;
+
+    /// <summary>
+    /// Gets or sets whether right-clicking a selected container keeps the current selection even without a context menu.
+    /// </summary>
+    public static bool PreserveSelectionOnRightClick { get; set; }
+
+    private bool KeepsRightClickSelection => HasContextMenu || PreserveSelectionOnRightClick;
 
     public event PreviewLocationChanged? PreviewLocationChanged;
 
@@ -133,6 +153,9 @@ public partial class ItemContainer : ContentControl, INodifyCanvasItem
             return;
         SelectionType? type = gestures.Selection.Select.Matches(this, input)
             ? gestures.Selection.Match(this, input) ?? SelectionType.Replace : null;
+        if (type is null && point.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonPressed && KeepsRightClickSelection)
+            type = IsSelected ? SelectionType.Append : SelectionType.Replace;
+
         bool canDrag = IsDraggable && gestures.Drag.Matches(this, input);
         if ((!type.HasValue && !canDrag) || !CapturePointer(e.Pointer))
             return;
@@ -211,8 +234,11 @@ public partial class ItemContainer : ContentControl, INodifyCanvasItem
             _dragging = false;
             _dragEditor!.EndDragging();
         }
-        else if (_pointerSelection is { } selection)
+        else if (_pointerSelection is { } selection &&
+            !(_releaseButton == PointerUpdateKind.RightButtonReleased && IsSelected && KeepsRightClickSelection))
+        {
             Select(selection);
+        }
         ClearDrag();
         ReleasePointerCapture(e.Pointer);
         e.Handled = true;
