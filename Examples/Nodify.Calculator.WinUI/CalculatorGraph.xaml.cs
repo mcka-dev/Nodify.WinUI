@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Nodify.Events;
+using Nodify.Samples.WinUI;
 using Windows.Foundation;
 using Windows.System;
 
@@ -15,6 +16,7 @@ namespace Nodify.Calculator.WinUI;
 public sealed partial class CalculatorGraph : UserControl
 {
     private readonly MenuFlyout _canvasMenu;
+    private readonly GraphGrid _grid;
     private OperationsMenuViewModel? _menu;
     private (uint Id, Point Position, Point Viewport)? _menuPress;
     private (uint Id, FrameworkElement Source, OperationInfoViewModel Operation, Point Start)? _paletteDrag;
@@ -30,6 +32,13 @@ public sealed partial class CalculatorGraph : UserControl
     {
         InitializeComponent();
         _canvasMenu = (MenuFlyout)Resources["CanvasOperationsMenu"];
+        _grid = new GraphGrid(GridLayer, FineGrid, CoarseGrid);
+        GraphCanvas.SizeChanged += (_, _) => UpdateGrid();
+        Editor.ViewportUpdated += (_, args) =>
+        {
+            if (ReferenceEquals(args.Source, Editor))
+                UpdateGrid();
+        };
         Loaded += (_, _) => ObserveMenu();
         Unloaded += (_, _) =>
         {
@@ -59,6 +68,9 @@ public sealed partial class CalculatorGraph : UserControl
     }
 
     public NodifyEditor GraphEditor => Editor;
+
+    private void UpdateGrid() => _grid.Update(Editor.ViewportLocation,
+        new Size(GraphCanvas.ActualWidth, GraphCanvas.ActualHeight), Editor.ViewportZoom, Editor.GridCellSize);
 
     private static void OnCalculatorChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
     {

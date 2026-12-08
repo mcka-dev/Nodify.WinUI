@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using Windows.Foundation;
 
 namespace Nodify.Calculator;
@@ -16,9 +17,17 @@ public class ConnectorViewModel : ObservableObject
     public double Value
     {
         get => _value;
-        set => SetProperty(ref _value, value)
-            .Then(() => ValueObservers.ForEach(o => o.Value = value));
+        set
+        {
+            if (SetProperty(ref _value, value))
+            {
+                OnPropertyChanged(nameof(ValueText));
+                ValueObservers.ForEach(observer => observer.Value = value);
+            }
+        }
     }
+
+    public string ValueText => Value.ToString(CultureInfo.CurrentCulture);
 
     private bool _isConnected;
     public bool IsConnected

@@ -5,6 +5,8 @@ namespace Nodify.Calculator.WinUI;
 
 public sealed partial class CalculatorEditor : NodifyEditor
 {
+    public CalculatorEditor() => GridCellSize = 15;
+
     protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
     {
         base.PrepareContainerForItemOverride(element, item);

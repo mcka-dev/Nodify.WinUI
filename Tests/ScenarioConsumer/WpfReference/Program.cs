@@ -21,6 +21,8 @@ internal static class Program
         // Isolate scripted viewport movement from automatic focus when the window opens.
         NodifyEditor.AutoFocusFirstElement = false;
         NodifyEditor.AutoPanOnNodeFocus = false;
+        if (args.Contains("--verify-calculator-gif"))
+            return CalculatorGifWpf.Run();
         if (args.Contains("--verify-playground"))
             return PlaygroundBaselineChecks.Run();
         if (args.Contains("--verify-right-click"))

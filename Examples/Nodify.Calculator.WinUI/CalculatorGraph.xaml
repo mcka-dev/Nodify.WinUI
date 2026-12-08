@@ -21,7 +21,7 @@
         <DataTemplate x:Key="OutputLabel">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="{Binding Title}" />
-                <TextBlock AutomationProperties.Name="Output value" Text="{Binding Value}" />
+                <TextBlock AutomationProperties.Name="Output value" Text="{Binding ValueText}" />
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="InputPort">
@@ -29,7 +29,8 @@
                 Anchor="{Binding Anchor, Mode=TwoWay}"
                 Header="{Binding}"
                 HeaderTemplate="{StaticResource InputLabel}"
-                IsConnected="{Binding IsConnected}" />
+                IsConnected="{Binding IsConnected}"
+                ToolTipService.ToolTip="{Binding ValueText}" />
         </DataTemplate>
         <DataTemplate x:Key="OutputPort">
             <n:NodeOutput
@@ -113,7 +114,7 @@
         <DataTemplate x:Key="Parameters">
             <n:Node
                 Header="{Binding Title}"
-                Output="{Binding Output}"
+                Output="{Binding OutputParameters}"
                 SizeChanged="OnOperationSizeChanged"
                 Style="{StaticResource OperationNodeStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
@@ -139,7 +140,10 @@
                 Target="{Binding Input.Anchor}" />
         </DataTemplate>
         <DataTemplate x:Key="PendingTemplate">
-            <n:PendingConnection EnableSnapping="True" TargetAnchor="{Binding TargetLocation, Mode=TwoWay}" />
+            <local:CalculatorPendingConnection
+                EnableSnapping="True"
+                IsSessionVisible="{Binding IsVisible}"
+                TargetAnchor="{Binding TargetLocation, Mode=TwoWay}" />
         </DataTemplate>
     </UserControl.Resources>
     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,*">
@@ -184,23 +188,40 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        <local:CalculatorEditor
-            x:Name="Editor"
+        <Grid
+            x:Name="GraphCanvas"
             Grid.Row="1"
             Grid.Column="1"
-            ConnectionCompletedCommand="{x:Bind Calculator.CompleteConnectionCommand, Mode=OneWay}"
-            ConnectionStartedCommand="{x:Bind Calculator.StartConnectionCommand, Mode=OneWay}"
-            ConnectionTemplate="{StaticResource CircuitTemplate}"
-            Connections="{x:Bind Calculator.Connections, Mode=OneWay}"
-            DisconnectConnectorCommand="{x:Bind Calculator.DisconnectConnectorCommand, Mode=OneWay}"
-            ItemTemplateSelector="{StaticResource OperationTemplates}"
-            ItemsSource="{x:Bind Calculator.Operations, Mode=OneWay}"
-            PendingConnection="{x:Bind Calculator.PendingConnection, Mode=OneWay}"
-            PendingConnectionTemplate="{StaticResource PendingTemplate}"
-            RemoveConnectionCommand="{x:Bind Calculator.RemoveConnectionCommand, Mode=OneWay}"
-            RightTapped="OnGraphRightTapped"
-            SelectedItems="{x:Bind Calculator.SelectedOperations, Mode=OneWay}"
-            ViewportLocation="{x:Bind Calculator.Location, Mode=TwoWay}"
-            ViewportZoom="{x:Bind Calculator.Zoom, Mode=TwoWay}" />
+            Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+            <Grid
+                x:Name="GridLayer"
+                IsHitTestVisible="False">
+                <Path
+                    x:Name="CoarseGrid"
+                    Opacity="0.30"
+                    Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Path
+                    x:Name="FineGrid"
+                    Opacity="0.15"
+                    Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+            <local:CalculatorEditor
+                x:Name="Editor"
+                Background="Transparent"
+                ConnectionCompletedCommand="{x:Bind Calculator.CompleteConnectionCommand, Mode=OneWay}"
+                ConnectionStartedCommand="{x:Bind Calculator.StartConnectionCommand, Mode=OneWay}"
+                ConnectionTemplate="{StaticResource CircuitTemplate}"
+                Connections="{x:Bind Calculator.Connections, Mode=OneWay}"
+                DisconnectConnectorCommand="{x:Bind Calculator.DisconnectConnectorCommand, Mode=OneWay}"
+                ItemTemplateSelector="{StaticResource OperationTemplates}"
+                ItemsSource="{x:Bind Calculator.Operations, Mode=OneWay}"
+                PendingConnection="{x:Bind Calculator.PendingConnection, Mode=OneWay}"
+                PendingConnectionTemplate="{StaticResource PendingTemplate}"
+                RemoveConnectionCommand="{x:Bind Calculator.RemoveConnectionCommand, Mode=OneWay}"
+                RightTapped="OnGraphRightTapped"
+                SelectedItems="{x:Bind Calculator.SelectedOperations, Mode=OneWay}"
+                ViewportLocation="{x:Bind Calculator.Location, Mode=TwoWay}"
+                ViewportZoom="{x:Bind Calculator.Zoom, Mode=TwoWay}" />
+        </Grid>
     </Grid>
 </UserControl>

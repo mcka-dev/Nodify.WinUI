@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Nodify.Events;
 using Nodify.Interactivity;
+using Nodify.Samples.WinUI;
 using Windows.System;
 
 namespace Nodify.Playground.WinUI;
@@ -11,7 +12,7 @@ namespace Nodify.Playground.WinUI;
 public sealed partial class PlaygroundWorkspace : UserControl
 {
     private readonly FrameRateMonitor _frameRate;
-    private readonly PlaygroundGrid _grid;
+    private readonly GraphGrid _grid;
 
     public PlaygroundViewModel Model { get; } = new();
     public PlaygroundEditor GraphEditor => Editor;
@@ -21,7 +22,7 @@ public sealed partial class PlaygroundWorkspace : UserControl
         InitializeComponent();
         Editor.Settings = Model;
         _frameRate = new FrameRateMonitor(Model.UpdateFrameRate);
-        _grid = new PlaygroundGrid(GridLayer, FineGrid, CoarseGrid);
+        _grid = new GraphGrid(GridLayer, FineGrid, CoarseGrid);
         GraphHost.SizeChanged += (_, _) => UpdateViewport();
         Editor.ViewportUpdated += (_, _) => UpdateViewport();
         Editor.ActiveNavigationLayerChanged += layer => LayerText.Text = layer == KeyboardNavigationLayerId.Nodes ? "Nodes" :

@@ -19,6 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\AlignmentScenario.cs" Link="AlignmentScenario.cs" />
+    <Compile Include="..\ScenarioConsumer\CalculatorGifChecks.cs" Link="CalculatorGifChecks.cs" />
+    <Compile Include="..\ScenarioConsumer\CalculatorGifInput.cs" Link="CalculatorGifInput.cs" />
     <Compile Include="..\ConnectionGeometryScenario.cs" Link="ConnectionGeometryScenario.cs" />
     <Compile Include="..\ContractScenario.cs" Link="ContractScenario.cs" />
     <Compile Include="..\GroupingScenario.cs" Link="GroupingScenario.cs" />

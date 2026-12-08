@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="$(WpfNodifyRoot)\Nodify\Nodify.csproj" />
     <ProjectReference Include="$(WpfNodifyRoot)\Examples\Nodify.Playground\Nodify.Playground.csproj" />
+    <ProjectReference Include="$(WpfNodifyRoot)\Examples\Nodify.Calculator\Nodify.Calculator.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
@@ -18,6 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\CurveCase.cs" Link="CurveCase.cs" />
+    <Compile Include="..\CalculatorGifChecks.cs" Link="CalculatorGifChecks.cs" />
+    <Compile Include="..\CalculatorGifInput.cs" Link="CalculatorGifInput.cs" />
     <Compile Include="..\ScenarioCases.cs" Link="ScenarioCases.cs" />
     <Compile Include="..\ViewportChecks.cs" Link="ViewportChecks.cs" />
     <Compile Include="..\RightClickChecks.cs" Link="RightClickChecks.cs" />

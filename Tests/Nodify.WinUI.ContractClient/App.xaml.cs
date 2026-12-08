@@ -4,6 +4,7 @@ using Nodify.Playground.WinUI;
 using Nodify.Shapes.WinUI;
 using Nodify.StateMachine.WinUI;
 using Nodify.Workflow.WinUI;
+using ScenarioConsumer;
 
 namespace ContractClient;
 
@@ -36,7 +37,13 @@ public sealed partial class App : Application
             Exit();
             return;
         }
-        bool calculator = commandLine.Contains("--calculator") || commandLine.Contains("--calculator-layout");
+        bool calculatorGif = commandLine.Contains("--calculator-gif");
+        if (calculatorGif)
+        {
+            Nodify.NodifyEditor.AutoFocusFirstElement = false;
+            Nodify.NodifyEditor.AutoPanOnNodeFocus = false;
+        }
+        bool calculator = calculatorGif || commandLine.Contains("--calculator") || commandLine.Contains("--calculator-layout");
         bool shapes = commandLine.Contains("--shapes");
         bool playground = commandLine.Contains("--playground") || commandLine.Contains("--playground-layout");
         bool stateMachine = commandLine.Contains("--state-machine") || commandLine.Contains("--state-machine-layout");
@@ -56,18 +63,30 @@ public sealed partial class App : Application
             : shapes ? new ShapesWorkspace() : playground ? new PlaygroundWorkspace()
             : stateMachine ? new StateMachineWorkspace() : workflow ? new WorkflowWorkspace() : new ContractView();
         _window = new Window { Title = "Nodify WinUI contract test", Content = view };
-        _window.AppWindow.Resize(calculator ? new Windows.Graphics.SizeInt32(1080, 670)
+        _window.AppWindow.Resize(calculatorGif ? new Windows.Graphics.SizeInt32(1420, 850)
+            : calculator ? new Windows.Graphics.SizeInt32(1080, 670)
             : shapes ? new Windows.Graphics.SizeInt32(1160, 750)
             : workflow ? new Windows.Graphics.SizeInt32(1540, 900)
             : playground || stateMachine ? new Windows.Graphics.SizeInt32(1540, 860) : new Windows.Graphics.SizeInt32(640, 420));
-        if (shapes || playground || stateMachine || workflow)
+        if (calculatorGif || shapes || playground || stateMachine || workflow)
             _window.AppWindow.Move(new Windows.Graphics.PointInt32(30, 50));
         view.Loaded += async (_, _) =>
         {
             try
             {
-                if (view is CalculatorWorkspace workspace)
-                    await ContractView.VerifyCalculatorAsync(_window, workspace, nativeInput);
+                if (view is CalculatorWorkspace workspace && calculatorGif)
+                {
+                    var parent = workspace.Model.SelectedEditor!;
+                    var graph = await CalculatorGifChecks.ReadyAsync(() => CalculatorGifChecks.Find<CalculatorGraph>(workspace,
+                        candidate => ReferenceEquals(candidate.Calculator, parent.Calculator)), "the root Calculator view");
+                    await CalculatorGifChecks.VerifyAsync(_window, graph, parent.Calculator, async nested =>
+                    {
+                        return await CalculatorGifChecks.ReadyAsync(() => CalculatorGifChecks.Find<CalculatorGraph>(workspace,
+                            candidate => ReferenceEquals(candidate.Calculator, nested.InnerCalculator)), "the child Calculator view");
+                    });
+                }
+                else if (view is CalculatorWorkspace calculatorWorkspace)
+                    await ContractView.VerifyCalculatorAsync(_window, calculatorWorkspace, nativeInput);
                 else if (view is ShapesWorkspace shapesWorkspace)
                     await ContractView.VerifyShapesAsync(_window, shapesWorkspace);
                 else if (view is PlaygroundWorkspace playgroundWorkspace)

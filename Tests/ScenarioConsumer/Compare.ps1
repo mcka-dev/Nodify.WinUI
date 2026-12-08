@@ -5,18 +5,20 @@ param(
 
     [switch] $ExpectParity = $true,
     [switch] $RightClick,
-    [switch] $Playground
+    [switch] $Playground,
+    [switch] $Calculator
 )
 
 $ErrorActionPreference = 'Stop'
-if ($RightClick -and $Playground) { throw 'Select only one contract mode.' }
+if (@($RightClick, $Playground, $Calculator).Where({ $_ }).Count -gt 1) { throw 'Select only one contract mode.' }
+$contractClient = $Playground -or $Calculator
 $wpfProject = Join-Path $PSScriptRoot 'WpfReference\Nodify.Scenario.Wpf.Reference.csproj'
-$winuiProject = if ($Playground) {
+$winuiProject = if ($contractClient) {
     Join-Path $PSScriptRoot '..\Nodify.WinUI.ContractClient\Nodify.WinUI.ContractClient.csproj'
 } else {
     Join-Path $PSScriptRoot 'WinUI\Nodify.Scenario.WinUI.Client.csproj'
 }
-[string[]] $winuiArguments = if ($Playground) { @('-p:Platform=x64') } else { @() }
+[string[]] $winuiArguments = if ($contractClient) { @('-p:Platform=x64') } else { @() }
 $wpfNodify = (Resolve-Path -LiteralPath $WpfNodifyRoot).Path
 $wpfArguments = @("-p:WpfNodifyRoot=$wpfNodify", '-p:GeneratePackageOnBuild=false', '-p:GenerateDocumentationFile=false')
 
@@ -40,7 +42,7 @@ function Invoke-Scenario([string] $Executable, [string[]] $Arguments, [string] $
         if ($Arguments) { $options.ArgumentList = $Arguments }
         $process = Start-Process @options
         $null = $process.Handle
-        $timeoutMs = if ($Playground) { 55000 } else { 30000 }
+        $timeoutMs = if ($contractClient) { 55000 } else { 30000 }
         if (!$process.WaitForExit($timeoutMs)) {
             $process.Kill()
             throw "$Label timed out."
@@ -67,9 +69,9 @@ function Invoke-Scenario([string] $Executable, [string[]] $Arguments, [string] $
 }
 
 # Run the two desktop clients sequentially so each window can receive focus.
-$wpfMode = if ($Playground) { '--verify-playground' } elseif ($RightClick) { '--verify-right-click' }
-$winuiMode = if ($Playground) { '--playground' } elseif ($RightClick) { '--verify-right-click' } else { '--verify' }
-$winuiExecutable = if ($Playground) {
+$wpfMode = if ($Calculator) { '--verify-calculator-gif' } elseif ($Playground) { '--verify-playground' } elseif ($RightClick) { '--verify-right-click' }
+$winuiMode = if ($Calculator) { '--calculator-gif' } elseif ($Playground) { '--playground' } elseif ($RightClick) { '--verify-right-click' } else { '--verify' }
+$winuiExecutable = if ($contractClient) {
     Join-Path $PSScriptRoot '..\Nodify.WinUI.ContractClient\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\Nodify.WinUI.ContractClient.exe'
 } else {
     Join-Path $PSScriptRoot 'WinUI\bin\Release\net10.0-windows10.0.26100.0\win-x64\Nodify.Scenario.WinUI.Client.exe'

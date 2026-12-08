@@ -1,11 +1,11 @@
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Windows.Foundation;
 using GridPath = Microsoft.UI.Xaml.Shapes.Path;
 
-namespace Nodify.Playground.WinUI;
+namespace Nodify.Samples.WinUI;
 
-internal sealed class PlaygroundGrid
+public sealed class GraphGrid
 {
     private readonly Grid _layer;
     private readonly GeometryGroup _fine = new() { Transform = new TranslateTransform() };
@@ -14,14 +14,14 @@ internal sealed class PlaygroundGrid
     private double _height;
     private double _spacing;
 
-    internal PlaygroundGrid(Grid layer, GridPath fine, GridPath coarse)
+    public GraphGrid(Grid layer, GridPath fine, GridPath coarse)
     {
         _layer = layer;
         fine.Data = _fine;
         coarse.Data = _coarse;
     }
 
-    internal void Update(Point location, Size size, double zoom, uint gridSpacing)
+    public void Update(Point location, Size size, double zoom, uint gridSpacing)
     {
         if (size.Width <= 0 || size.Height <= 0)
             return;

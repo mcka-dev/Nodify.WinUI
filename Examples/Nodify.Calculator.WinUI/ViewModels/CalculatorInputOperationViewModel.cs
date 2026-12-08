@@ -18,6 +18,7 @@ public class CalculatorInputOperationViewModel : OperationViewModel
     }
 
     public new NodifyObservableCollection<ConnectorViewModel> Output { get; } = new();
+    public NodifyObservableCollection<ConnectorViewModel> OutputParameters => Output;
     public IRelayCommand AddOutputCommand { get; }
     public IRelayCommand RemoveOutputCommand { get; }
 
