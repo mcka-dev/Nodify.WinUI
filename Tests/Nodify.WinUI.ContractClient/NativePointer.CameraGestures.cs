@@ -45,7 +45,7 @@ internal static partial class NativePointer
                 }
                 for (int i = 0; i < additionalPresses; i++)
                     Send([KeyInput(key, false), KeyInput(key, true)]);
-                await ContractView.WaitForAsync(completed, operation);
+                await WaitForAsync(completed, operation);
             }
             finally
             {

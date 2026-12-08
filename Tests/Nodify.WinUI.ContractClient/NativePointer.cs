@@ -22,46 +22,42 @@ internal static partial class NativePointer
         {
             var down = Mouse(rightButton ? MOUSE_EVENT_FLAGS.MOUSEEVENTF_RIGHTDOWN : MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTDOWN);
             var up = Mouse(rightButton ? MOUSE_EVENT_FLAGS.MOUSEEVENTF_RIGHTUP : MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTUP);
-            if (control)
-                Send([ControlKey(false)]);
-            try
+            await WithControlAsync(control, async () =>
             {
                 Send([down, up]);
-                await ContractView.WaitForAsync(released, "Waiting for the item's native pointer release");
-            }
-            finally
-            {
-                if (control)
-                    Send([ControlKey(true)]);
-            }
+                await WaitForAsync(released, "Waiting for the item's native pointer release");
+            });
         });
 
-    internal static Task WheelAsync(Window window, DrawingPoint position, Func<bool> updated)
+    internal static Task WheelAsync(Window window, DrawingPoint position, Func<bool> updated, bool control = false)
         => WithPointerAsync(window, position, position, async _ =>
         {
             var wheel = Mouse(MOUSE_EVENT_FLAGS.MOUSEEVENTF_WHEEL);
             wheel.Anonymous.mi.mouseData = 120;
-            Send([wheel]);
-            await ContractView.WaitForAsync(updated, "Waiting for the wheel update");
+            await WithControlAsync(control, async () =>
+            {
+                Send([wheel]);
+                await WaitForAsync(updated, "Waiting for the wheel update");
+            });
         });
 
     internal static Task DragAsync(Window window, DrawingPoint start, DrawingPoint end,
         bool middleButton, Func<bool> captured, Func<bool> moved, Func<Task>? beforeRelease = null,
-        bool settleCursor = false)
-        => WithPointerAsync(window, start, end, async handle =>
+        bool settleCursor = false, bool control = false)
+        => WithPointerAsync(window, start, end, handle => WithControlAsync(control, async () =>
         {
             if (settleCursor)
                 await Task.Delay(50);
             Send([Mouse(middleButton ? MOUSE_EVENT_FLAGS.MOUSEEVENTF_MIDDLEDOWN : MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTDOWN)]);
             try
             {
-                await ContractView.WaitForAsync(captured, "Waiting for pointer capture");
+                await WaitForAsync(captured, "Waiting for pointer capture");
                 for (int step = 1; step <= 4; step++)
                 {
                     Move(handle, new DrawingPoint(start.X + (end.X - start.X) * step / 4, start.Y + (end.Y - start.Y) * step / 4));
                     await Task.Delay(20);
                 }
-                await ContractView.WaitForAsync(moved, "Waiting for drag movement");
+                await WaitForAsync(moved, "Waiting for drag movement");
                 if (beforeRelease != null)
                     await beforeRelease();
             }
@@ -69,8 +65,40 @@ internal static partial class NativePointer
             {
                 Send([Mouse(middleButton ? MOUSE_EVENT_FLAGS.MOUSEEVENTF_MIDDLEUP : MOUSE_EVENT_FLAGS.MOUSEEVENTF_LEFTUP)]);
             }
-            await ContractView.WaitForAsync(() => !captured(), "Waiting for drag completion");
-        });
+            await WaitForAsync(() => !captured(), "Waiting for drag completion");
+        }));
+
+    private static async Task WithControlAsync(bool control, Func<Task> action)
+    {
+        if (control)
+            Send([ControlKey(false)]);
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            if (control)
+                Send([ControlKey(true)]);
+        }
+    }
+
+    private static async Task WaitForAsync(Func<bool> ready, string action)
+    {
+        var timeout = System.Diagnostics.Stopwatch.StartNew();
+        while (!ready())
+        {
+            if (timeout.Elapsed >= TimeSpan.FromSeconds(5))
+                throw new TimeoutException(action);
+            await Task.Delay(20);
+        }
+    }
+
+    private static void RequireInput(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
 
     private static async Task WithPointerAsync(Window window, DrawingPoint start, DrawingPoint end, Func<HWND, Task> action)
     {
@@ -92,9 +120,9 @@ internal static partial class NativePointer
         {
             foregroundProcess = "exited";
         }
-        await ContractView.WaitForAsync(() => PInvoke.GetForegroundWindow() == handle,
+        await WaitForAsync(() => PInvoke.GetForegroundWindow() == handle,
             $"Test window {handle} must be in the foreground for input (active HWND {foreground}, {foregroundProcess}, PID {processId})");
-        ContractView.Require(PInvoke.GetCursorPos(out DrawingPoint previous), "Unable to query the cursor.");
+        RequireInput(PInvoke.GetCursorPos(out DrawingPoint previous), "Unable to query the cursor.");
         try
         {
             Move(handle, start);
@@ -111,7 +139,7 @@ internal static partial class NativePointer
     private static void Move(HWND handle, DrawingPoint position, bool avoidCoalescing = false)
     {
         var hit = PInvoke.WindowFromPoint(position);
-        ContractView.Require(PInvoke.GetForegroundWindow() == handle && (hit == handle || PInvoke.IsChild(handle, hit)),
+        RequireInput(PInvoke.GetForegroundWindow() == handle && (hit == handle || PInvoke.IsChild(handle, hit)),
             $"The test window does not own the pointer position {position}.");
         var move = Mouse(MOUSE_EVENT_FLAGS.MOUSEEVENTF_MOVE | MOUSE_EVENT_FLAGS.MOUSEEVENTF_ABSOLUTE | MOUSE_EVENT_FLAGS.MOUSEEVENTF_VIRTUALDESK);
         if (avoidCoalescing)
@@ -125,7 +153,7 @@ internal static partial class NativePointer
         (int)((value - PInvoke.GetSystemMetrics(origin) + 0.5) * 65536 / PInvoke.GetSystemMetrics(span));
 
     private static void Send(INPUT[] inputs) =>
-        ContractView.Require(PInvoke.SendInput(inputs, Marshal.SizeOf<INPUT>()) == inputs.Length, "Windows rejected the test input.");
+        RequireInput(PInvoke.SendInput(inputs, Marshal.SizeOf<INPUT>()) == inputs.Length, "Windows rejected the test input.");
 
     private static INPUT Mouse(MOUSE_EVENT_FLAGS flags)
     {

@@ -10,6 +10,8 @@ namespace Nodify;
 
 public partial class NodifyEditor
 {
+    private const double DefaultMinViewportZoom = 0.1d;
+
     public static readonly DependencyProperty ViewportLocationProperty = DependencyProperty.Register(
         nameof(ViewportLocation), typeof(Point), typeof(NodifyEditor), new PropertyMetadata(default(Point), OnViewportLocationChanged));
 
@@ -52,13 +54,22 @@ public partial class NodifyEditor
     }
 
     public static readonly DependencyProperty MinViewportZoomProperty = DependencyProperty.Register(
-        nameof(MinViewportZoom), typeof(double), typeof(NodifyEditor), new PropertyMetadata(0.1d, OnZoomValueChanged));
+        nameof(MinViewportZoom), typeof(double), typeof(NodifyEditor), new PropertyMetadata(DefaultMinViewportZoom, OnZoomValueChanged));
 
     public double MinViewportZoom
     {
         get => (double)GetValue(MinViewportZoomProperty);
         set => SetRequestedZoom(MinViewportZoomProperty, value);
     }
+
+    /// <summary>
+    /// Gets the lowest supported value of <see cref="MinViewportZoom"/> for this editor type.
+    /// </summary>
+    /// <remarks>
+    /// Override with a fixed, finite, positive value to allow a lower limit.
+    /// Set <see cref="MinViewportZoom"/> to opt in to that value.
+    /// </remarks>
+    protected virtual double ViewportZoomLowerBound => DefaultMinViewportZoom;
 
     public static readonly DependencyProperty MaxViewportZoomProperty = DependencyProperty.Register(
         nameof(MaxViewportZoom), typeof(double), typeof(NodifyEditor), new PropertyMetadata(2d, OnZoomValueChanged));
@@ -279,7 +290,12 @@ public partial class NodifyEditor
         editor._coercing = true;
         try
         {
-            double minimum = editor.MinViewportZoom > 0.1 ? editor.MinViewportZoom : 0.1;
+            double lowerBound = editor.ViewportZoomLowerBound;
+            if (!(lowerBound > 0 && double.IsFinite(lowerBound)))
+                lowerBound = DefaultMinViewportZoom;
+
+            double requestedMinimum = editor.MinViewportZoom;
+            double minimum = requestedMinimum > lowerBound ? requestedMinimum : lowerBound;
             double maximum = Math.Max(minimum, editor._requestedMaximum);
             double zoom = Math.Clamp(editor._requestedZoom, minimum, maximum);
             if (editor.MinViewportZoom != minimum)

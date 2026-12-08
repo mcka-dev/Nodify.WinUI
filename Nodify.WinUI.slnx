@@ -16,6 +16,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/Nodify.WinUI.ContractClient/Nodify.WinUI.ContractClient.csproj" />
+    <Project Path="Tests/ScenarioConsumer/WinUI/Nodify.Scenario.WinUI.Client.csproj" />
   </Folder>
   <Project Path="Nodify.WinUI/Nodify.WinUI.csproj" />
 </Solution>
