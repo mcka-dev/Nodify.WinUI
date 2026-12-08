@@ -22,6 +22,7 @@ public sealed partial class ContractView
         var settings = model.EditorSettings;
         var map = FindVisual<Minimap>(workspace, element => element.Name == "Map");
         var grid = FindVisual<Grid>(workspace, element => element.Name == "GridLayer");
+        await VerifyInitialGridRenderingAsync(grid);
         var toggle = FindVisual<AppBarButton>(workspace, button => button.Label == "Connect nodes");
         var minNodes = FindVisual<NumberBox>(workspace, box => Equals(box.Header, "Min nodes"));
         var maxNodes = FindVisual<NumberBox>(workspace, box => Equals(box.Header, "Max nodes"));
@@ -61,7 +62,8 @@ public sealed partial class ContractView
         CheckPlaygroundResult("generate.viewport", editor.ViewportLocation == new Point(-120, 60) &&
             editor.ViewportZoom == 0.75 && editor.GridCellSize == 20);
         var fineGrid = FindVisual<GridPath>(grid, path => path.Name == "FineGrid");
-        Require(fineGrid.Data is GeometryGroup { Children.Count: > 1, Transform: TranslateTransform gridOffset } gridGeometry &&
+        Require(fineGrid.Data is GeometryGroup { Children.Count: > 1 } gridGeometry &&
+            fineGrid.RenderTransform is TranslateTransform gridOffset &&
             gridGeometry.Children[1] is LineGeometry gridLine && gridLine.StartPoint.X == 15 &&
             gridOffset.X == 0 && gridOffset.Y == 0, "The fine grid must use 20 graph units at 75% zoom.");
 
@@ -123,8 +125,8 @@ public sealed partial class ContractView
         Require(editor.ViewportZoom == 1.25 && editor.MinViewportZoom == 0.25 && editor.MaxViewportZoom == 1.5,
             "Zoom and its limits must apply to the editor.");
         editor.ViewportLocation = new Point(-48, 28);
-        var translation = (TranslateTransform)((GeometryGroup)fineGrid.Data).Transform;
-        Require(translation.X == -15 && translation.Y == -10, "The grid must track panning in both axes.");
+        Require(fineGrid.RenderTransform is TranslateTransform { X: -15, Y: -10 },
+            "The grid must track panning in both axes.");
         Require(settings.LocationX == -48 && settings.LocationY == 28 && settings.ViewportText.Contains("Zoom", StringComparison.Ordinal),
             "Viewport changes must update inputs and status.");
         settings.MinZoom = 0.1;

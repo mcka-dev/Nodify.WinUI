@@ -25,6 +25,7 @@ public sealed partial class ContractView
         await WaitForAsync(() => edge.Output.Anchor.X > 0 && edge.Input.Anchor.X > edge.Output.Anchor.X,
             "The WinUI calculator must arrange its ports and update both model anchors");
         var graph = FindVisual<CalculatorGraph>(workspace, view => ReferenceEquals(view.Calculator, calculator));
+        await VerifyInitialGridRenderingAsync(graph);
         var editor = graph.GraphEditor;
         var sumContainer = (ItemContainer)editor.ContainerFromItem(sum);
         var sourceContainer = (ItemContainer)editor.ContainerFromItem(source);

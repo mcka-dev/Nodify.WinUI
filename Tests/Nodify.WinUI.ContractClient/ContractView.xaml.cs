@@ -2,7 +2,9 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using GridPath = Microsoft.UI.Xaml.Shapes.Path;
 using ItemContainer = Nodify.ItemContainer;
 using Nodify.ContractTests;
 using Nodify.Events;
@@ -119,6 +121,35 @@ public sealed partial class ContractView : UserControl
         first.Location = default;
         Require(((ItemContainer)BoundEditor.ContainerFromItem(second)).Location == second.Location, "A removed model changed the new container.");
         Console.WriteLine("PASS ItemsSource, generated container and source replacement");
+    }
+
+    private static async Task VerifyInitialGridRenderingAsync(FrameworkElement view)
+    {
+        var bitmap = new RenderTargetBitmap();
+        foreach (var name in new[] { "FineGrid", "CoarseGrid" })
+        {
+            var path = FindVisual<GridPath>(view, candidate => candidate.Name == name);
+            Require(path.Data is GeometryGroup { Children.Count: > 1 }, $"{name} has no initial grid geometry.");
+
+            await bitmap.RenderAsync(path);
+            using var reader = DataReader.FromBuffer(await bitmap.GetPixelsAsync());
+            var pixels = new byte[reader.UnconsumedBufferLength];
+            reader.ReadBytes(pixels);
+            Require(HasVisibleStroke(pixels), $"{name} must render before any viewport interaction. " +
+                $"Path={path.ActualSize}, geometry={path.Data.Bounds}, stroke={path.StrokeThickness}, bitmap={bitmap.PixelWidth}×{bitmap.PixelHeight}.");
+        }
+
+        Console.WriteLine("PASS fine and coarse grids render before viewport interaction");
+
+        static bool HasVisibleStroke(byte[] pixels)
+        {
+            for (int index = 3; index < pixels.Length; index += 4)
+            {
+                if (pixels[index] >= 8)
+                    return true;
+            }
+            return false;
+        }
     }
 
     private async Task VerifyConnectionAsync()
