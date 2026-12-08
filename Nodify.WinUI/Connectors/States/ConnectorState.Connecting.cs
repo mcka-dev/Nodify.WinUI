@@ -32,6 +32,10 @@ public static partial class ConnectorState
                 ClearSession();
                 e.Handled = true;
             }
+            else if (Element.Editor is { } editor && e.GetCurrentPoint(editor) is { } point)
+            {
+                editor.TrackConnectionPointer(Element, point.Position);
+            }
         }
 
         protected override void OnEnd(InputEventArgs e)
@@ -54,14 +58,18 @@ public static partial class ConnectorState
             if (!IsDragging || e.GetCurrentPoint(PositionElement).Properties.PointerUpdateKind != PointerUpdateKind.Other)
                 return;
 
-            UpdateEndpoint(e);
+            UpdateEndpoint(e, trackForAutoPan: true);
             e.Handled = true;
         }
 
-        private void UpdateEndpoint(PointerRoutedEventArgs e)
+        private void UpdateEndpoint(PointerRoutedEventArgs e, bool trackForAutoPan = false)
         {
-            if (Element.Editor is { } editor)
-                Element.UpdatePendingConnection(editor.GetLocationInsideEditor(e));
+            if (Element.Editor is not { } editor)
+                return;
+            Point position = e.GetCurrentPoint(editor).Position;
+            if (trackForAutoPan && Element.PointerCaptures is { Count: > 0 })
+                editor.TrackConnectionPointer(Element, position);
+            Element.UpdatePendingConnection(editor.GetLocationInsideEditor(position, editor));
         }
     }
 }

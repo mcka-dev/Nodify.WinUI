@@ -14,41 +14,11 @@
                 BorderThickness="1"
                 CornerRadius="2" />
         </ControlTemplate>
-        <local:ColorBrushConverter x:Key="ColorBrush" />
-        <DataTemplate x:Key="Ellipse">
-            <Ellipse
-                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
-                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
-                StrokeThickness="2" />
-        </DataTemplate>
-        <DataTemplate x:Key="Rectangle">
-            <Rectangle
-                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
-                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
-                StrokeThickness="2" />
-        </DataTemplate>
-        <DataTemplate x:Key="Triangle">
-            <Polygon
-                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
-                Points="0,100 50,0 100,100"
-                Stretch="Fill"
-                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
-                StrokeThickness="2" />
-        </DataTemplate>
-        <local:ShapeVisualSelector
-            x:Key="ShapeVisual"
-            Ellipse="{StaticResource Ellipse}"
-            Rectangle="{StaticResource Rectangle}"
-            Triangle="{StaticResource Triangle}" />
     </UserControl.Resources>
     <Grid x:Name="Surface" Background="Transparent">
-        <ContentPresenter
-            HorizontalContentAlignment="Stretch"
-            VerticalContentAlignment="Stretch"
-            Content="{x:Bind Shape, Mode=OneWay}"
-            ContentTemplateSelector="{StaticResource ShapeVisual}"
+        <local:ShapeSurface
             IsHitTestVisible="False"
-            Opacity="0.85" />
+            Shape="{x:Bind Shape, Mode=OneWay}" />
         <TextBlock
             x:Name="Label"
             HorizontalAlignment="Center"

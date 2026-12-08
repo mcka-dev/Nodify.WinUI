@@ -91,6 +91,8 @@ public partial class NodifyEditor
         if (!ReferenceEquals(PendingConnectionSource, source))
             return;
         PendingConnectionSource = null;
+        if (ReferenceEquals(_autoPanConnector, source))
+            StopAutoPan();
         PendingConnectionOverlay?.ResetSession(source);
     }
 

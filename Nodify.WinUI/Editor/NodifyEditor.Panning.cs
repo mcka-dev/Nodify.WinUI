@@ -17,6 +17,7 @@ public partial class NodifyEditor
     private bool _endingToggle;
     private Point _previousPointer;
     private ItemContainer? _autoPanItem;
+    private Connector? _autoPanConnector;
     private Point _autoPanPointer;
     private DispatcherQueueTimer? _autoPanTimer;
     private bool _trackingSelectionPointer;
@@ -193,6 +194,7 @@ public partial class NodifyEditor
 
     internal void TrackDragPointer(ItemContainer item, Point position)
     {
+        _autoPanConnector = null;
         _trackingSelectionPointer = false;
         _autoPanPush = null;
         MouseLocation = GetLocationInsideEditor(position, this);
@@ -203,6 +205,7 @@ public partial class NodifyEditor
 
     internal void TrackSelectionPointer(Point position)
     {
+        _autoPanConnector = null;
         _trackingSelectionPointer = true;
         _autoPanPush = null;
         _autoPanItem = null;
@@ -213,6 +216,7 @@ public partial class NodifyEditor
 
     internal void TrackPushPointer(Point position, Action<Point> onAutoPan)
     {
+        _autoPanConnector = null;
         _autoPanItem = null;
         _trackingSelectionPointer = false;
         _autoPanPush = onAutoPan;
@@ -221,12 +225,25 @@ public partial class NodifyEditor
         UpdateAutoPanTimer();
     }
 
+    internal void TrackConnectionPointer(Connector connector, Point position)
+    {
+        _autoPanConnector = connector;
+        _autoPanItem = null;
+        _trackingSelectionPointer = false;
+        _autoPanPush = null;
+        _autoPanPointer = position;
+        UpdateAutoPanTimer();
+    }
+
+    private bool HasCapturedConnection => _autoPanConnector is
+        { IsPendingConnection: true, PointerCaptures: { Count: > 0 } };
+
     private static void OnAutoPanSettingsChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) =>
         ((NodifyEditor)sender).UpdateAutoPanTimer();
 
     private void UpdateAutoPanTimer()
     {
-        if ((_autoPanItem == null && !_trackingSelectionPointer && _autoPanPush == null) || DisableAutoPanning || DisablePanning || IsPanning ||
+        if ((_autoPanItem == null && !_trackingSelectionPointer && _autoPanPush == null && !HasCapturedConnection) || DisableAutoPanning || DisablePanning || IsPanning ||
             (EdgeDirection(_autoPanPointer.X, ActualWidth) == 0 && EdgeDirection(_autoPanPointer.Y, ActualHeight) == 0))
         {
             _autoPanTimer?.Stop();
@@ -248,7 +265,7 @@ public partial class NodifyEditor
 
     private void AutoPanTick(DispatcherQueueTimer sender, object args)
     {
-        if ((_autoPanItem == null && !(_trackingSelectionPointer && IsSelecting) && _autoPanPush == null) ||
+        if ((_autoPanItem == null && !(_trackingSelectionPointer && IsSelecting) && _autoPanPush == null && !HasCapturedConnection) ||
             DisableAutoPanning || DisablePanning || IsPanning)
         {
             _autoPanTimer?.Stop();
@@ -262,6 +279,8 @@ public partial class NodifyEditor
             UpdateSelection(MouseLocation);
         else if (_autoPanPush != null)
             _autoPanPush(MouseLocation);
+        else if (HasCapturedConnection)
+            _autoPanConnector!.UpdatePendingConnection(MouseLocation);
         else
             _autoPanItem?.UpdatePreview(MouseLocation);
     }
@@ -269,6 +288,7 @@ public partial class NodifyEditor
     internal void StopAutoPan()
     {
         _autoPanItem = null;
+        _autoPanConnector = null;
         _trackingSelectionPointer = false;
         _autoPanPush = null;
         if (_autoPanTimer != null)

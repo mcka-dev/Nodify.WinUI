@@ -7,7 +7,11 @@ namespace Nodify.Shapes.Canvas;
 
 public class ShapeToolbarViewModel : ObservableObject, ICanvasDecorator
 {
+    private const double PaletteOffset = 40;
+    private const double PaletteGap = 4;
     private ShapeViewModel? _shape;
+    private double _viewportTop;
+    private double _zoom = 1;
     private Point _location;
     private bool _hidden;
     private bool _enabled = true;
@@ -32,7 +36,7 @@ public class ShapeToolbarViewModel : ObservableObject, ICanvasDecorator
             if (value != null)
             {
                 value.PropertyChanged += OnShapeChanged;
-                Location = value.Location;
+                UpdateLocation();
             }
 
             Refresh();
@@ -56,10 +60,30 @@ public class ShapeToolbarViewModel : ObservableObject, ICanvasDecorator
         Refresh();
     }
 
+    internal void UpdateViewport(double top, double zoom)
+    {
+        if (_viewportTop == top && _zoom == zoom)
+            return;
+        _viewportTop = top;
+        _zoom = zoom;
+        UpdateLocation();
+    }
+
     private void OnShapeChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (args.PropertyName == nameof(ShapeViewModel.Location) && _shape != null)
-            Location = _shape.Location;
+        if (args.PropertyName is nameof(ShapeViewModel.Location) or nameof(ShapeViewModel.Height))
+            UpdateLocation();
+    }
+
+    private void UpdateLocation()
+    {
+        if (_shape is not { } shape)
+            return;
+        var point = shape.Location;
+        // Move the entire decorator so its interactive layout follows the palette.
+        double above = point.Y - PaletteOffset / _zoom;
+        double y = above >= _viewportTop ? above : point.Y + shape.Height + PaletteGap / _zoom;
+        Location = new Point(point.X, y);
     }
 
     private void Refresh()

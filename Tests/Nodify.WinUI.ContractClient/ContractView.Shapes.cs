@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
-using Microsoft.UI.Xaml.Automation.Provider;
+using ShapeVisual = Microsoft.UI.Xaml.Shapes.Shape;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -31,7 +30,66 @@ public sealed partial class ContractView
         Require(initialConnections.Length == 3 && count == 5 && model.Cursors.Count is >= 3 and <= 5,
             "The original scene must contain five shapes, three connections and the simulated cursors.");
 
+        var expectedVisuals = new Dictionary<Type, Type>
+        {
+            [typeof(EllipseViewModel)] = typeof(Microsoft.UI.Xaml.Shapes.Ellipse),
+            [typeof(RectangleViewModel)] = typeof(Microsoft.UI.Xaml.Shapes.Rectangle),
+            [typeof(TriangleViewModel)] = typeof(Microsoft.UI.Xaml.Shapes.Polygon)
+        };
+        async Task VerifyVisual(DependencyObject container, ShapeViewModel shapeModel, string surface)
+        {
+            var visualHost = FindVisual<ShapeSurface>(container, candidate => ReferenceEquals(candidate.Shape, shapeModel));
+            var presenter = FindVisual<ContentPresenter>(visualHost, candidate => candidate.Name == "ShapeVisual");
+            await WaitForAsync(() => VisualTreeHelper.GetChildrenCount(presenter) > 0, $"Lay out {surface}");
+            var visual = VisualTreeHelper.GetChild(presenter, 0);
+            Require(visual.GetType() == expectedVisuals[shapeModel.GetType()],
+                $"{shapeModel.GetType().Name} rendered as {visual.GetType().Name} on {surface}.");
+            await WaitForAsync(() => visual is ShapeVisual { Fill: SolidColorBrush brush } && brush.Color == shapeModel.Color,
+                $"Display the bound fill on {surface}");
+        }
+
+        var minimap = FindVisual<Minimap>(workspace, map => map.Name == "Map");
+        foreach (var shapeModel in model.Shapes)
+        {
+            await WaitForAsync(() => editor.ContainerFromItem(shapeModel) is ItemContainer { IsLoaded: true } &&
+                minimap.ContainerFromItem(shapeModel) is MinimapItem { IsLoaded: true }, "Realize both shape templates");
+            await VerifyVisual((ItemContainer)editor.ContainerFromItem(shapeModel), shapeModel, "canvas");
+            await VerifyVisual((MinimapItem)minimap.ContainerFromItem(shapeModel), shapeModel, "minimap");
+        }
+        Console.WriteLine("PASS Shapes: ellipse, rectangle and triangle on the canvas and minimap");
+
+        var triangle = model.Shapes.OfType<TriangleViewModel>().Single();
+        var triangleContainer = (ItemContainer)editor.ContainerFromItem(triangle);
+        var originalViewport = editor.ViewportLocation;
+        editor.BringIntoView(new Point(triangle.Location.X + triangle.Width / 2, triangle.Location.Y + triangle.Height / 2),
+            animated: false);
+        editor.Select(triangleContainer);
+        var triangleToolbar = (DecoratorContainer)editor.DecoratorsHost!.ContainerFromItem(model.ShapeToolbar);
+        var trianglePalette = FindVisual<ShapePalette>(triangleToolbar, _ => true);
+        var triangleSwatch = trianglePalette.Children.OfType<Button>().First();
+        var originalTriangleColor = triangle.Color;
+        await WaitForAsync(() => trianglePalette.Visibility == Visibility.Visible && triangleSwatch.ActualWidth > 0,
+            "The palette for the selected triangle must be laid out");
+        var swatchCenter = new Point(triangleSwatch.ActualWidth / 2, triangleSwatch.ActualHeight / 2);
+        var hitPoint = triangleSwatch.TransformToVisual(workspace).TransformPoint(swatchCenter);
+        var swatchHits = VisualTreeHelper.FindElementsInHostCoordinates(hitPoint, workspace).ToArray();
+        Require(swatchHits.Contains(triangleSwatch),
+            $"The triangle swatch at {hitPoint} must receive hit testing: {string.Join(", ", swatchHits.Select(hit => hit.GetType().Name))}.");
+        await NativePointer.ClickButtonAsync(window, NativePointer.ToScreen(window, triangleSwatch, swatchCenter),
+            "triangle color swatch", () => triangle.Color != originalTriangleColor);
+        Require(model.UndoRedo.Current?.Label == nameof(ShapeViewModel.Color), "Triangle color must be recorded in history.");
+        await VerifyVisual(triangleContainer, triangle, "recolored canvas");
+        await VerifyVisual((MinimapItem)minimap.ContainerFromItem(triangle), triangle, "recolored minimap");
+        model.UndoCommand.Execute(null);
+        Require(triangle.Color == originalTriangleColor, "Undo must restore the triangle's previous color.");
+        model.RedoCommand.Execute(null);
+        Require(triangle.Color != originalTriangleColor, "Redo must restore the selected swatch color.");
+        model.UndoCommand.Execute(null);
+        editor.ViewportLocation = originalViewport;
+        Console.WriteLine("PASS Shapes: native triangle swatch click, updated fills and color Undo/Redo");
+
         model.SelectedShapes.Clear();
+        await VerifyLongShapesConnectionAsync(window, workspace, first, triangle);
         model.UndoRedo.Clear();
         editor.DisableAutoPanning = true;
         model.CanvasToolbar.SelectedTool = CanvasTool.Rectangle;
@@ -87,13 +145,16 @@ public sealed partial class ContractView
 
         var toolbarContainer = (DecoratorContainer)editor.DecoratorsHost!.ContainerFromItem(model.ShapeToolbar);
         var swatches = FindVisual<ShapePalette>(toolbarContainer, _ => true);
-        Require(swatches.Visibility == Visibility.Visible && toolbarContainer.Location == shape.Location &&
+        Require(swatches.Visibility == Visibility.Visible && toolbarContainer.Location == model.ShapeToolbar.Location &&
+            toolbarContainer.Location.Y < shape.Location.Y &&
             ReferenceEquals(model.ShapeToolbar.Shape, shape), "The color toolbar must follow the only selected shape.");
         Require(model.Cursors.All(cursor => editor.DecoratorsHost.ContainerFromItem(cursor) is DecoratorContainer),
             "Simulated cursors must use the dedicated decorator host.");
         var originalColor = shape.Color;
         var swatch = swatches.Children.OfType<Button>().First();
-        ((IInvokeProvider)new ButtonAutomationPeer(swatch).GetPattern(PatternInterface.Invoke)).Invoke();
+        await NativePointer.ClickButtonAsync(window, NativePointer.ToScreen(window, swatch,
+            new Point(swatch.ActualWidth / 2, swatch.ActualHeight / 2)), "color swatch",
+            () => shape.Color != originalColor);
         await WaitForAsync(() => shape.Color != originalColor && model.UndoRedo.Current?.Label == nameof(ShapeViewModel.Color),
             "The visible color decorator must use the tracked shape property");
         model.UndoCommand.Execute(null);
@@ -181,7 +242,6 @@ public sealed partial class ContractView
         await NativePointer.DragAsync(window, At((25, 30)), At((49, 56)), false,
             () => editor.IsPanning, () => editor.ViewportLocation != oldLocation, settleCursor: true);
         Require(model.Shapes.Count == previousCount && IsGeometry(shape, Moved), "Locked mode must pan without editing the graph.");
-        var minimap = FindVisual<Minimap>(workspace, map => map.Name == "Map");
         Require(minimap.ViewportLocation == editor.ViewportLocation, "The minimap must follow native panning.");
         var fromMinimap = new Point(editor.ViewportLocation.X + 20, editor.ViewportLocation.Y + 15);
         minimap.ViewportLocation = fromMinimap;

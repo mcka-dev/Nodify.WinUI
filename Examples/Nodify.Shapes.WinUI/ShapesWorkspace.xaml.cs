@@ -22,6 +22,8 @@ public sealed partial class ShapesWorkspace : UserControl
     {
         InitializeComponent();
         Editor.Model = Model;
+        Editor.ViewportUpdated += (_, _) =>
+            Model.ShapeToolbar.UpdateViewport(Editor.ViewportLocation.Y, Editor.ViewportZoom);
         _cursorTimer = DispatcherQueue.CreateTimer();
         _cursorTimer.Interval = TimeSpan.FromSeconds(1d / 60d);
         _cursorTimer.Tick += UpdateCursors;

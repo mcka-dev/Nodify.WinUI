@@ -56,12 +56,14 @@
                                 ItemTemplateSelector="{TemplateBinding ConnectionTemplateSelector}"
                                 ItemsSource="{TemplateBinding Connections}"
                                 SelectedItems="{TemplateBinding SelectedConnections}" />
-                            <ContentPresenter
-                                x:Name="PART_PendingConnection"
-                                Content="{TemplateBinding PendingConnection}"
-                                ContentTemplate="{TemplateBinding PendingConnectionTemplate}"
-                                ContentTemplateSelector="{TemplateBinding PendingConnectionTemplateSelector}"
-                                IsHitTestVisible="False" />
+                            <!-- The line uses graph coordinates that can exceed the viewport's layout size. -->
+                            <Canvas IsHitTestVisible="False">
+                                <ContentPresenter
+                                    x:Name="PART_PendingConnection"
+                                    Content="{TemplateBinding PendingConnection}"
+                                    ContentTemplate="{TemplateBinding PendingConnectionTemplate}"
+                                    ContentTemplateSelector="{TemplateBinding PendingConnectionTemplateSelector}" />
+                            </Canvas>
                             <Canvas IsHitTestVisible="False">
                                 <Rectangle
                                     x:Name="PART_SelectionRectangle"

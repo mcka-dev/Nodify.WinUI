@@ -20,7 +20,7 @@
                 TargetPosition="{Binding Target.Position}" />
         </DataTemplate>
         <DataTemplate x:Key="ToolbarDecorator">
-            <local:ShapePalette Margin="0,-40,0,0" Visibility="{Binding IsVisible}" />
+            <local:ShapePalette Visibility="{Binding IsVisible}" />
         </DataTemplate>
         <DataTemplate x:Key="CursorDecorator">
             <StackPanel IsHitTestVisible="False" Spacing="2">
@@ -112,11 +112,8 @@
                     ViewportSize="{x:Bind Editor.ViewportSize, Mode=OneWay}"
                     Zoom="OnMapZoom">
                     <n:Minimap.ItemTemplate>
-                        <DataTemplate>
-                            <Rectangle
-                                Width="{Binding Width}"
-                                Height="{Binding Height}"
-                                Fill="{Binding Color, Converter={StaticResource ColorBrush}}" />
+                        <DataTemplate x:DataType="vm:ShapeViewModel">
+                            <local:ShapeSurface Shape="{x:Bind}" />
                         </DataTemplate>
                     </n:Minimap.ItemTemplate>
                 </n:Minimap>

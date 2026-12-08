@@ -1,0 +1,39 @@
+<UserControl
+    x:Class="Nodify.Shapes.WinUI.ShapeSurface"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nodify.Shapes.WinUI"
+    Width="{x:Bind Shape.Width, Mode=OneWay}"
+    Height="{x:Bind Shape.Height, Mode=OneWay}">
+    <UserControl.Resources>
+        <local:ColorBrushConverter x:Key="ColorBrush" />
+        <DataTemplate x:Key="Ellipse">
+            <Ellipse
+                Stretch="Fill"
+                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
+                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
+                StrokeThickness="2" />
+        </DataTemplate>
+        <DataTemplate x:Key="Rectangle">
+            <Rectangle
+                Stretch="Fill"
+                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
+                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
+                StrokeThickness="2" />
+        </DataTemplate>
+        <DataTemplate x:Key="Triangle">
+            <Polygon
+                Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
+                Points="0,100 50,0 100,100"
+                Stretch="Fill"
+                Stroke="{Binding BorderColor, Converter={StaticResource ColorBrush}}"
+                StrokeThickness="2" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <ContentPresenter
+        x:Name="ShapeVisual"
+        HorizontalContentAlignment="Stretch"
+        VerticalContentAlignment="Stretch"
+        Content="{x:Bind Shape, Mode=OneWay}"
+        Opacity="0.85" />
+</UserControl>
