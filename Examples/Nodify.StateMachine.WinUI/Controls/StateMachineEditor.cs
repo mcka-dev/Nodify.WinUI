@@ -1,4 +1,3 @@
-using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
 using Nodify.Interactivity;
@@ -8,11 +7,18 @@ namespace Nodify.StateMachine.WinUI;
 
 public sealed class StateMachineEditor : NodifyEditor
 {
+    static StateMachineEditor()
+    {
+        EnableCuttingLinePreview = true;
+        ConnectorState.EnableToggledConnectingMode = true;
+    }
+
     public StateMachineEditor()
     {
         var gestures = new EditorGestures();
-        gestures.Connector.Connect.Value = new MouseGesture(
-            PointerUpdateKind.LeftButtonPressed, VirtualKeyModifiers.Control, ignoreModifierKeysOnRelease: true);
+        gestures.Connection.Disconnect.Unbind();
+        gestures.Editor.ZoomModifierKey = VirtualKeyModifiers.Control;
+        gestures.Editor.PanWithMouseWheel = true;
         InputGestures = gestures;
     }
 

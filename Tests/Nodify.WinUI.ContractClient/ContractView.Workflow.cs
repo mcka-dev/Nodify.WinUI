@@ -27,13 +27,16 @@ public sealed partial class ContractView
         WorkflowScenario.VerifyPath(app, nested: false);
         var rootEditor = workspace.GraphEditor!;
         rootEditor.ViewportZoom = 0.9;
+        rootEditor.ViewportLocation = new Point(32, 90);
         var rootLocation = rootEditor.ViewportLocation;
-        await WaitForAsync(() => root.ViewportZoom.Value == 0.9, "Root viewport binding");
+        await WaitForAsync(() => root.ViewportZoom.Value == 0.9 && root.ViewportPosition.Value == rootLocation, "Root viewport binding");
         await Click(FindButton(rootEditor, "Run tests"), () => app.SelectedWorkflow.Value == nested);
         await WaitForAsync(() => workspace.GraphEditor is { IsLoaded: true, ActualWidth: > 0 } editor &&
             ReferenceEquals(editor.Workflow, nested) && editor.ContainerFromItem(nested.Steps[0]) is Container { IsLoaded: true },
             "Nested workflow canvas");
         WorkflowScenario.VerifyPath(app, nested: true);
+        Require(rootEditor.IsLoaded && rootEditor.ActualWidth > 0 && ReferenceEquals(rootEditor.Workflow, root),
+            "The main workflow must remain visible alongside the child workflow.");
         var nestedEditor = workspace.GraphEditor!;
         nestedEditor.ViewportZoom = 1.25;
         nestedEditor.ViewportLocation = new Point(48, -150);
@@ -77,9 +80,11 @@ public sealed partial class ContractView
 
         if (nativeInput)
         {
+            var scroll = FindVisual<ScrollViewer>(settingsView, element => element.Name == "SettingsScroll");
+            await WaitForAsync(() => scroll.ScrollableHeight > 0, "Editor binding groups to populate");
+            scroll.ChangeView(null, scroll.ScrollableHeight, null, true);
             await WaitForAsync(() => FindShortcut() is { IsLoaded: true }, "Reset viewport shortcut editor");
             var shortcut = FindShortcut()!;
-            var scroll = FindVisual<ScrollViewer>(settingsView, _ => true);
             var content = (UIElement)scroll.Content;
             var offset = shortcut.TransformToVisual(content).TransformPoint(default).Y;
             scroll.ChangeView(null, Math.Max(0, offset - 64), null, true);
@@ -122,7 +127,8 @@ public sealed partial class ContractView
         }
         Console.WriteLine("PASS Workflow: settings breadcrumbs, isolated remapping, dialog close and focus restoration");
 
-        await Click(FindButton(workspace, "Remove step"), () => !nested.Steps.Contains(step));
+        var activeCanvas = FindVisual<WorkflowCanvas>(workspace, canvas => ReferenceEquals(canvas.Graph, nestedEditor));
+        await Click(FindButton(activeCanvas, "Remove step"), () => !nested.Steps.Contains(step));
         WorkflowScenario.VerifyRemoval(nested, step);
         await WaitForAsync(() => nestedEditor.ContainerFromItem(step) == null, "Removed step presenter");
         step.Position.Value = new Point(10000, 10000);
@@ -139,6 +145,11 @@ public sealed partial class ContractView
 
         async Task Click(Button button, Func<bool> completed)
         {
+            if (nativeInput)
+            {
+                await NativePointer.ClickButtonAsync(window, Center(button), button.Content?.ToString() ?? button.Name, completed);
+                return;
+            }
             ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
             await WaitForAsync(completed, $"Workflow button {button.Content}");
         }

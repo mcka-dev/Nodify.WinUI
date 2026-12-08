@@ -16,9 +16,16 @@ public sealed partial class PlaygroundWorkspace : UserControl
 
     public PlaygroundViewModel Model { get; } = new();
     public PlaygroundEditor GraphEditor => Editor;
+    public IRelayCommand BringNodeIntoViewCommand { get; }
 
     public PlaygroundWorkspace()
     {
+        BringNodeIntoViewCommand = new RelayCommand(() =>
+        {
+            var nodes = Model.Graph.Nodes;
+            if (nodes.Count > 0)
+                GraphEditor.BringIntoView(nodes[Random.Shared.Next(nodes.Count)].Location);
+        });
         InitializeComponent();
         Editor.Settings = Model;
         _frameRate = new FrameRateMonitor(Model.UpdateFrameRate);

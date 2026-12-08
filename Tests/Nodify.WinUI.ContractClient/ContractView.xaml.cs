@@ -131,6 +131,10 @@ public sealed partial class ContractView : UserControl
             var path = FindVisual<GridPath>(view, candidate => candidate.Name == name);
             Require(path.Data is GeometryGroup { Children.Count: > 1 }, $"{name} has no initial grid geometry.");
 
+            var gridColor = path.ActualTheme == ElementTheme.Light ? Windows.UI.Color.FromArgb(255, 126, 180, 234)
+                : Windows.UI.Color.FromArgb(255, 51, 51, 55);
+            if (!new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)
+                Require(path.Stroke is SolidColorBrush brush && brush.Color == gridColor, $"{name} must use the WPF grid brush.");
             await bitmap.RenderAsync(path);
             using var reader = DataReader.FromBuffer(await bitmap.GetPixelsAsync());
             var pixels = new byte[reader.UnconsumedBufferLength];

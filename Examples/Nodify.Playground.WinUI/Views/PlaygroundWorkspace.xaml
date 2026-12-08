@@ -5,294 +5,357 @@
     xmlns:local="using:Nodify.Playground.WinUI"
     xmlns:n="using:Nodify">
     <UserControl.Resources>
-        <local:SettingFilterConverter x:Key="Filter" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Nodify.Shared.WinUI/Views/ExampleBrushes.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <local:SettingFilterConverter x:Key="Filter" />
 
-        <ControlTemplate x:Key="CirclePort" TargetType="Control">
-            <Ellipse
-                Width="16"
-                Height="16"
-                Fill="{TemplateBinding Background}"
-                Stroke="{TemplateBinding BorderBrush}"
-                StrokeThickness="2" />
-        </ControlTemplate>
+            <ControlTemplate x:Key="CirclePort" TargetType="Control">
+                <Ellipse
+                    Width="16"
+                    Height="16"
+                    Fill="{TemplateBinding Background}"
+                    Stroke="{TemplateBinding BorderBrush}"
+                    StrokeThickness="2" />
+            </ControlTemplate>
 
-        <ControlTemplate x:Key="SquarePort" TargetType="Control">
-            <Rectangle
-                Width="16"
-                Height="16"
-                Fill="{TemplateBinding Background}"
-                Stroke="{TemplateBinding BorderBrush}"
-                StrokeThickness="2" />
-        </ControlTemplate>
+            <ControlTemplate x:Key="SquarePort" TargetType="Control">
+                <Rectangle
+                    Width="16"
+                    Height="16"
+                    Fill="{TemplateBinding Background}"
+                    Stroke="{TemplateBinding BorderBrush}"
+                    StrokeThickness="2" />
+            </ControlTemplate>
 
-        <ControlTemplate x:Key="TrianglePort" TargetType="Control">
-            <Path
-                Width="16"
-                Height="16"
-                Data="M 0,0 L 12,6 L 0,12 Z"
-                Fill="{TemplateBinding Background}"
-                Stretch="Uniform"
-                Stroke="{TemplateBinding BorderBrush}"
-                StrokeThickness="2" />
-        </ControlTemplate>
+            <ControlTemplate x:Key="TrianglePort" TargetType="Control">
+                <Path
+                    Width="16"
+                    Height="16"
+                    Data="M 0,0 L 12,6 L 0,12 Z"
+                    Fill="{TemplateBinding Background}"
+                    Stretch="Uniform"
+                    Stroke="{TemplateBinding BorderBrush}"
+                    StrokeThickness="2" />
+            </ControlTemplate>
 
-        <local:PortShapeConverter
-            x:Key="PortShape"
-            Circle="{StaticResource CirclePort}"
-            Square="{StaticResource SquarePort}"
-            Triangle="{StaticResource TrianglePort}" />
+            <local:PortShapeConverter
+                x:Key="PortShape"
+                Circle="{StaticResource CirclePort}"
+                Square="{StaticResource SquarePort}"
+                Triangle="{StaticResource TrianglePort}" />
 
-        <DataTemplate x:Key="NodeInputTemplate">
-            <n:NodeInput
-                Anchor="{Binding Anchor, Mode=TwoWay}"
-                ConnectorTemplate="{Binding Shape, Converter={StaticResource PortShape}}"
-                Header="{Binding Title}"
-                IsConnected="{Binding IsConnected}"
-                Orientation="{Binding Node.Orientation}" />
-        </DataTemplate>
+            <SolidColorBrush
+                x:Key="SquareBrush"
+                Color="MediumSlateBlue" />
+            <Style
+                x:Key="SquarePortStyle"
+                TargetType="Control">
+                <Setter Property="BorderBrush" Value="{StaticResource SquareBrush}" />
+            </Style>
+            <Style
+                x:Key="SquareEdgeStyle"
+                TargetType="n:BaseConnection">
+                <Setter Property="Fill" Value="{StaticResource SquareBrush}" />
+                <Setter Property="Stroke" Value="{StaticResource SquareBrush}" />
+            </Style>
+            <SolidColorBrush
+                x:Key="TriangleBrush"
+                Color="MediumVioletRed" />
+            <Style
+                x:Key="TrianglePortStyle"
+                TargetType="Control">
+                <Setter Property="BorderBrush" Value="{StaticResource TriangleBrush}" />
+            </Style>
+            <Style
+                x:Key="TriangleEdgeStyle"
+                TargetType="n:BaseConnection">
+                <Setter Property="Fill" Value="{StaticResource TriangleBrush}" />
+                <Setter Property="Stroke" Value="{StaticResource TriangleBrush}" />
+            </Style>
+            <local:PortShapeConverter
+                x:Key="PortStyles"
+                Square="{StaticResource SquarePortStyle}"
+                Triangle="{StaticResource TrianglePortStyle}" />
+            <local:PortShapeConverter
+                x:Key="EdgeStyles"
+                Square="{StaticResource SquareEdgeStyle}"
+                Triangle="{StaticResource TriangleEdgeStyle}" />
 
-        <DataTemplate x:Key="NodeOutputTemplate">
-            <n:NodeOutput
-                Anchor="{Binding Anchor, Mode=TwoWay}"
-                ConnectorTemplate="{Binding Shape, Converter={StaticResource PortShape}}"
-                Header="{Binding Title}"
-                IsConnected="{Binding IsConnected}"
-                Orientation="{Binding Node.Orientation}" />
-        </DataTemplate>
+            <DataTemplate x:Key="NodeInputTemplate">
+                <n:NodeInput
+                    Anchor="{Binding Anchor, Mode=TwoWay}"
+                    ConnectorTemplate="{Binding Shape, Converter={StaticResource PortShape}}"
+                    Style="{Binding Shape, Converter={StaticResource PortStyles}}"
+                    Header="{Binding Title}"
+                    IsConnected="{Binding IsConnected}"
+                    Orientation="{Binding Node.Orientation}" />
+            </DataTemplate>
 
-        <DataTemplate x:Key="FlowNode">
-            <n:Node
-                MinWidth="128"
-                Header="{Binding Title}"
-                Input="{Binding Input}"
-                InputConnectorTemplate="{StaticResource NodeInputTemplate}"
-                Output="{Binding Output}"
-                OutputConnectorTemplate="{StaticResource NodeOutputTemplate}" />
-        </DataTemplate>
+            <DataTemplate x:Key="NodeOutputTemplate">
+                <n:NodeOutput
+                    Anchor="{Binding Anchor, Mode=TwoWay}"
+                    ConnectorTemplate="{Binding Shape, Converter={StaticResource PortShape}}"
+                    Style="{Binding Shape, Converter={StaticResource PortStyles}}"
+                    Header="{Binding Title}"
+                    IsConnected="{Binding IsConnected}"
+                    Orientation="{Binding Node.Orientation}" />
+            </DataTemplate>
 
-        <Style x:Key="VerticalNodeSurface" TargetType="Border">
-            <Setter Property="MinWidth" Value="128" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
+            <DataTemplate x:Key="FlowNode">
+                <n:Node
+                    MinWidth="128"
+                    Header="{Binding Title}"
+                    Input="{Binding Input}"
+                    InputConnectorTemplate="{StaticResource NodeInputTemplate}"
+                    Output="{Binding Output}"
+                    OutputConnectorTemplate="{StaticResource NodeOutputTemplate}" />
+            </DataTemplate>
 
-        <ItemsPanelTemplate x:Key="VerticalPortRow">
-            <StackPanel Orientation="Horizontal" Spacing="4" />
-        </ItemsPanelTemplate>
+            <Style x:Key="VerticalNodeSurface" TargetType="Border">
+                <Setter Property="MinWidth" Value="128" />
+                <Setter Property="Padding" Value="8" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Background" Value="{ThemeResource PlaygroundPanelBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+            </Style>
 
-        <DataTemplate x:Key="VerticalNode">
-            <Border Style="{StaticResource VerticalNodeSurface}">
-                <StackPanel Spacing="4">
-                    <ItemsControl
-                        HorizontalAlignment="Center"
-                        ItemTemplate="{StaticResource NodeInputTemplate}"
-                        ItemsPanel="{StaticResource VerticalPortRow}"
-                        ItemsSource="{Binding Input}" />
-                    <TextBlock HorizontalAlignment="Center" Text="{Binding Title}" />
-                    <ItemsControl
-                        HorizontalAlignment="Center"
-                        ItemTemplate="{StaticResource NodeOutputTemplate}"
-                        ItemsPanel="{StaticResource VerticalPortRow}"
-                        ItemsSource="{Binding Output}" />
-                </StackPanel>
-            </Border>
-        </DataTemplate>
+            <ItemsPanelTemplate x:Key="VerticalPortRow">
+                <StackPanel Orientation="Horizontal" Spacing="4" />
+            </ItemsPanelTemplate>
 
-        <DataTemplate x:Key="KnotPort">
-            <n:Connector Anchor="{Binding Anchor, Mode=TwoWay}" IsConnected="{Binding IsConnected}" />
-        </DataTemplate>
+            <DataTemplate x:Key="VerticalNode">
+                <Border Style="{StaticResource VerticalNodeSurface}">
+                    <StackPanel Spacing="4">
+                        <ItemsControl
+                            HorizontalAlignment="Center"
+                            ItemTemplate="{StaticResource NodeInputTemplate}"
+                            ItemsPanel="{StaticResource VerticalPortRow}"
+                            ItemsSource="{Binding Input}" />
+                        <TextBlock HorizontalAlignment="Center" Text="{Binding Title}" />
+                        <ItemsControl
+                            HorizontalAlignment="Center"
+                            ItemTemplate="{StaticResource NodeOutputTemplate}"
+                            ItemsPanel="{StaticResource VerticalPortRow}"
+                            ItemsSource="{Binding Output}" />
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
 
-        <DataTemplate x:Key="Knot">
-            <n:KnotNode
-                Padding="0"
-                Content="{Binding Connector}"
-                ContentTemplate="{StaticResource KnotPort}" />
-        </DataTemplate>
+            <DataTemplate x:Key="KnotPort">
+                <n:Connector Anchor="{Binding Anchor, Mode=TwoWay}" IsConnected="{Binding IsConnected}" />
+            </DataTemplate>
 
-        <DataTemplate x:Key="Comment">
-            <n:GroupingNode
-                ActualSize="{Binding Size, Mode=TwoWay}"
-                CanResize="True"
-                Header="{Binding Title}" />
-        </DataTemplate>
+            <DataTemplate x:Key="Knot">
+                <n:KnotNode
+                    Padding="0"
+                    Content="{Binding Connector}"
+                    ContentTemplate="{StaticResource KnotPort}" />
+            </DataTemplate>
 
-        <Style x:Key="AccentNode" TargetType="Border">
-            <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="4" />
-        </Style>
+            <DataTemplate x:Key="Comment">
+                <n:GroupingNode
+                    ActualSize="{Binding Size, Mode=TwoWay}"
+                    CanResize="True"
+                    Header="{Binding Title}" />
+            </DataTemplate>
 
-        <DataTemplate x:Key="AccentFlowNode">
-            <Border Style="{StaticResource AccentNode}">
-                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlowNode}" />
-            </Border>
-        </DataTemplate>
+            <Style x:Key="AccentNode" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="4" />
+            </Style>
 
-        <DataTemplate x:Key="AccentVerticalNode">
-            <Border Style="{StaticResource AccentNode}">
-                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource VerticalNode}" />
-            </Border>
-        </DataTemplate>
+            <DataTemplate x:Key="AccentFlowNode">
+                <Border Style="{StaticResource AccentNode}">
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlowNode}" />
+                </Border>
+            </DataTemplate>
 
-        <local:NodeTemplateSelector
-            x:Key="NodeTemplates"
-            Comment="{StaticResource Comment}"
-            Flow="{StaticResource FlowNode}"
-            Knot="{StaticResource Knot}"
-            Vertical="{StaticResource VerticalNode}" />
+            <DataTemplate x:Key="AccentVerticalNode">
+                <Border Style="{StaticResource AccentNode}">
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource VerticalNode}" />
+                </Border>
+            </DataTemplate>
 
-        <local:NodeTemplateSelector
-            x:Key="AccentNodeTemplates"
-            Comment="{StaticResource Comment}"
-            Flow="{StaticResource AccentFlowNode}"
-            Knot="{StaticResource Knot}"
-            Vertical="{StaticResource AccentVerticalNode}" />
+            <local:NodeTemplateSelector
+                x:Key="NodeTemplates"
+                Comment="{StaticResource Comment}"
+                Flow="{StaticResource FlowNode}"
+                Knot="{StaticResource Knot}"
+                Vertical="{StaticResource VerticalNode}" />
 
-        <DataTemplate x:Key="CurveTemplate">
-            <n:Connection
-                n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
-                DisconnectCommand="{Binding DisconnectCommand}"
-                Source="{Binding Output.DisplayAnchor}"
-                SourceOffset="0,0"
-                SourceOrientation="{Binding Output.Node.Orientation}"
-                Spacing="0"
-                SplitCommand="{Binding SplitCommand}"
-                StrokeThickness="3"
-                Target="{Binding Input.DisplayAnchor}"
-                TargetOffset="0,0"
-                TargetOrientation="{Binding Input.Node.Orientation}"
-                ToolTipService.ToolTip="Double-click to split" />
-        </DataTemplate>
+            <local:NodeTemplateSelector
+                x:Key="AccentNodeTemplates"
+                Comment="{StaticResource Comment}"
+                Flow="{StaticResource AccentFlowNode}"
+                Knot="{StaticResource Knot}"
+                Vertical="{StaticResource AccentVerticalNode}" />
 
-        <DataTemplate x:Key="StraightTemplate">
-            <n:LineConnection
-                n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
-                DisconnectCommand="{Binding DisconnectCommand}"
-                Source="{Binding Output.DisplayAnchor}"
-                SourceOffset="0,0"
-                SourceOrientation="{Binding Output.Node.Orientation}"
-                Spacing="0"
-                SplitCommand="{Binding SplitCommand}"
-                StrokeThickness="3"
-                Target="{Binding Input.DisplayAnchor}"
-                TargetOffset="0,0"
-                TargetOrientation="{Binding Input.Node.Orientation}"
-                ToolTipService.ToolTip="Double-click to split" />
-        </DataTemplate>
+            <DataTemplate x:Key="CurveTemplate">
+                <n:Connection
+                    n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
+                    DirectionalArrowsCount="{Binding Graph.PendingConnection.Settings.DirectionalArrowsCount}"
+                    DisconnectCommand="{Binding DisconnectCommand}"
+                    IsAnimatingDirectionalArrows="{Binding Graph.PendingConnection.Settings.AnimateConnections}"
+                    Style="{Binding Input.Shape, Converter={StaticResource EdgeStyles}}"
+                    Source="{Binding Output.DisplayAnchor}"
+                    SourceOffset="0,0"
+                    SourceOrientation="{Binding Output.Node.Orientation}"
+                    Spacing="0"
+                    SplitCommand="{Binding SplitCommand}"
+                    StrokeThickness="3"
+                    Target="{Binding Input.DisplayAnchor}"
+                    TargetOffset="0,0"
+                    TargetOrientation="{Binding Input.Node.Orientation}"
+                    ToolTipService.ToolTip="Double-click to split" />
+            </DataTemplate>
 
-        <DataTemplate x:Key="CircuitTemplate">
-            <n:CircuitConnection
-                n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
-                DisconnectCommand="{Binding DisconnectCommand}"
-                Source="{Binding Output.DisplayAnchor}"
-                SourceOffset="0,0"
-                SourceOrientation="{Binding Output.Node.Orientation}"
-                SplitCommand="{Binding SplitCommand}"
-                StrokeThickness="3"
-                Target="{Binding Input.DisplayAnchor}"
-                TargetOffset="0,0"
-                TargetOrientation="{Binding Input.Node.Orientation}"
-                ToolTipService.ToolTip="Double-click to split" />
-        </DataTemplate>
+            <DataTemplate x:Key="StraightTemplate">
+                <n:LineConnection
+                    n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
+                    DirectionalArrowsCount="{Binding Graph.PendingConnection.Settings.DirectionalArrowsCount}"
+                    DisconnectCommand="{Binding DisconnectCommand}"
+                    IsAnimatingDirectionalArrows="{Binding Graph.PendingConnection.Settings.AnimateConnections}"
+                    Style="{Binding Input.Shape, Converter={StaticResource EdgeStyles}}"
+                    Source="{Binding Output.DisplayAnchor}"
+                    SourceOffset="0,0"
+                    SourceOrientation="{Binding Output.Node.Orientation}"
+                    Spacing="0"
+                    SplitCommand="{Binding SplitCommand}"
+                    StrokeThickness="3"
+                    Target="{Binding Input.DisplayAnchor}"
+                    TargetOffset="0,0"
+                    TargetOrientation="{Binding Input.Node.Orientation}"
+                    ToolTipService.ToolTip="Double-click to split" />
+            </DataTemplate>
 
-        <DataTemplate x:Key="StepTemplate">
-            <n:StepConnection
-                n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
-                DisconnectCommand="{Binding DisconnectCommand}"
-                Source="{Binding Output.DisplayAnchor}"
-                SourceOffset="0,0"
-                SourceOrientation="{Binding Output.Node.Orientation}"
-                SourcePosition="{Binding Output.Position}"
-                SplitCommand="{Binding SplitCommand}"
-                StrokeThickness="3"
-                Target="{Binding Input.DisplayAnchor}"
-                TargetOffset="0,0"
-                TargetOrientation="{Binding Input.Node.Orientation}"
-                TargetPosition="{Binding Input.Position}"
-                ToolTipService.ToolTip="Double-click to split" />
-        </DataTemplate>
+            <DataTemplate x:Key="CircuitTemplate">
+                <n:CircuitConnection
+                    n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
+                    DirectionalArrowsCount="{Binding Graph.PendingConnection.Settings.DirectionalArrowsCount}"
+                    DisconnectCommand="{Binding DisconnectCommand}"
+                    IsAnimatingDirectionalArrows="{Binding Graph.PendingConnection.Settings.AnimateConnections}"
+                    Style="{Binding Input.Shape, Converter={StaticResource EdgeStyles}}"
+                    Source="{Binding Output.DisplayAnchor}"
+                    SourceOffset="0,0"
+                    SourceOrientation="{Binding Output.Node.Orientation}"
+                    SplitCommand="{Binding SplitCommand}"
+                    StrokeThickness="3"
+                    Target="{Binding Input.DisplayAnchor}"
+                    TargetOffset="0,0"
+                    TargetOrientation="{Binding Input.Node.Orientation}"
+                    ToolTipService.ToolTip="Double-click to split" />
+            </DataTemplate>
 
-        <DataTemplate x:Key="PendingTemplate">
-            <n:PendingConnection
-                AllowOnlyConnectors="{Binding Settings.AllowConnectingToConnectorsOnly}"
-                CompletedCommand="{Binding Graph.CreateConnectionCommand}"
-                Content="{Binding PreviewText}"
-                EnablePreview="{Binding Settings.EnablePendingConnectionPreview}"
-                EnableSnapping="{Binding Settings.EnablePendingConnectionSnapping}"
-                PreviewTarget="{Binding PreviewTarget, Mode=TwoWay}"
-                Source="{Binding Source, Mode=TwoWay}">
-                <n:PendingConnection.Template>
-                    <ControlTemplate TargetType="n:PendingConnection">
-                        <Grid IsHitTestVisible="False">
-                            <n:Connection
-                                ArrowEnds="None"
-                                Direction="{TemplateBinding Direction}"
-                                Source="{TemplateBinding SourceAnchor}"
-                                SourceOffsetMode="None"
-                                SourceOrientation="{Binding Source.Node.Orientation}"
-                                Spacing="0"
-                                Stroke="{TemplateBinding Stroke}"
-                                StrokeDashArray="{TemplateBinding StrokeDashArray}"
-                                StrokeThickness="{TemplateBinding StrokeThickness}"
-                                Target="{TemplateBinding TargetAnchor}"
-                                TargetOffsetMode="None"
-                                TargetOrientation="{Binding TargetOrientation}" />
-                            <Canvas>
-                                <Grid
-                                    x:Name="PART_Preview"
-                                    Visibility="Collapsed">
-                                    <Border
-                                        x:Name="PendingPreviewCard"
-                                        Margin="16,16,0,0"
-                                        Padding="{TemplateBinding Padding}"
-                                        Background="{TemplateBinding Background}"
-                                        BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="{TemplateBinding BorderThickness}"
-                                        CornerRadius="4"
-                                        Visibility="{Binding PreviewVisibility}">
-                                        <ContentPresenter Content="{TemplateBinding Content}" />
-                                    </Border>
-                                </Grid>
-                            </Canvas>
-                            <Canvas x:Name="PART_HotKeys" />
-                        </Grid>
-                    </ControlTemplate>
-                </n:PendingConnection.Template>
-            </n:PendingConnection>
-        </DataTemplate>
+            <DataTemplate x:Key="StepTemplate">
+                <n:StepConnection
+                    n:BaseConnection.IsSelectable="{Binding Graph.PendingConnection.Settings.SelectableConnections}"
+                    DirectionalArrowsCount="{Binding Graph.PendingConnection.Settings.DirectionalArrowsCount}"
+                    DisconnectCommand="{Binding DisconnectCommand}"
+                    IsAnimatingDirectionalArrows="{Binding Graph.PendingConnection.Settings.AnimateConnections}"
+                    Style="{Binding Input.Shape, Converter={StaticResource EdgeStyles}}"
+                    Source="{Binding Output.DisplayAnchor}"
+                    SourceOffset="0,0"
+                    SourceOrientation="{Binding Output.Node.Orientation}"
+                    SourcePosition="{Binding Output.Position}"
+                    SplitCommand="{Binding SplitCommand}"
+                    StrokeThickness="3"
+                    Target="{Binding Input.DisplayAnchor}"
+                    TargetOffset="0,0"
+                    TargetOrientation="{Binding Input.Node.Orientation}"
+                    TargetPosition="{Binding Input.Position}"
+                    ToolTipService.ToolTip="Double-click to split" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="PendingTemplate">
+                <n:PendingConnection
+                    AllowOnlyConnectors="{Binding Settings.AllowConnectingToConnectorsOnly}"
+                    CompletedCommand="{Binding Graph.CreateConnectionCommand}"
+                    Content="{Binding PreviewText}"
+                    EnablePreview="{Binding Settings.EnablePendingConnectionPreview}"
+                    EnableSnapping="{Binding Settings.EnablePendingConnectionSnapping}"
+                    PreviewTarget="{Binding PreviewTarget, Mode=TwoWay}"
+                    Source="{Binding Source, Mode=TwoWay}">
+                    <n:PendingConnection.Template>
+                        <ControlTemplate TargetType="n:PendingConnection">
+                            <Grid IsHitTestVisible="False">
+                                <n:Connection
+                                    ArrowEnds="None"
+                                    Direction="{TemplateBinding Direction}"
+                                    Source="{TemplateBinding SourceAnchor}"
+                                    SourceOffsetMode="None"
+                                    SourceOrientation="{Binding Source.Node.Orientation}"
+                                    Spacing="0"
+                                    Stroke="{TemplateBinding Stroke}"
+                                    StrokeDashArray="{TemplateBinding StrokeDashArray}"
+                                    StrokeThickness="{TemplateBinding StrokeThickness}"
+                                    Target="{TemplateBinding TargetAnchor}"
+                                    TargetOffsetMode="None"
+                                    TargetOrientation="{Binding TargetOrientation}" />
+                                <Canvas>
+                                    <Grid
+                                        x:Name="PART_Preview"
+                                        Visibility="Collapsed">
+                                        <Border
+                                            x:Name="PendingPreviewCard"
+                                            Margin="16,16,0,0"
+                                            Padding="{TemplateBinding Padding}"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="4"
+                                            Visibility="{Binding PreviewVisibility}">
+                                            <ContentPresenter Content="{TemplateBinding Content}" />
+                                        </Border>
+                                    </Grid>
+                                </Canvas>
+                                <Canvas x:Name="PART_HotKeys" />
+                            </Grid>
+                        </ControlTemplate>
+                    </n:PendingConnection.Template>
+                </n:PendingConnection>
+            </DataTemplate>
+        </ResourceDictionary>
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
         <CommandBar
             HorizontalContentAlignment="Left"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            Background="{ThemeResource PlaygroundPanelBrush}"
             DefaultLabelPosition="Right">
             <AppBarButton
                 Command="{x:Bind Model.GenerateCommand}"
                 Icon="Add"
                 Label="Generate nodes" />
             <AppBarButton
-                Command="{x:Bind Model.PerformanceCommand}"
-                Icon="Play"
-                Label="Performance test" />
-            <AppBarButton
                 Command="{x:Bind Model.ToggleConnectionsCommand}"
                 Icon="Link"
                 Label="{x:Bind Model.ConnectNodesText, Mode=OneWay}" />
             <AppBarButton
+                Command="{x:Bind Model.PerformanceCommand}"
+                Icon="Play"
+                Label="Performance test" />
+            <AppBarButton
                 Command="{x:Bind Model.ResetCommand}"
                 Icon="Refresh"
                 Label="Reset playground" />
+            <AppBarButton
+                Command="{x:Bind BringNodeIntoViewCommand}"
+                Icon="Go"
+                Label="Bring into view" />
+            <AppBarButton
+                Command="{x:Bind Editor.Commands.FitToScreen}"
+                Label="Fit to screen" />
+            <AppBarButton
+                Command="{x:Bind Model.CommentSelectionCommand}"
+                Label="Comment selection" />
+            <AppBarToggleButton
+                IsChecked="{x:Bind Model.EditorSettings.AnimateConnections, Mode=TwoWay}"
+                Label="Animate connections" />
             <CommandBar.SecondaryCommands>
-                <AppBarButton
-                    Command="{x:Bind Editor.Commands.FitToScreen}"
-                    Label="Fit to screen" />
-                <AppBarButton
-                    Command="{x:Bind Model.CommentSelectionCommand}"
-                    Label="Comment selection" />
                 <AppBarButton
                     Command="{x:Bind Model.DeleteSelectionCommand}"
                     Label="Delete selection" />
@@ -307,10 +370,15 @@
 
         <Grid
             Grid.Row="1"
-            ColumnDefinitions="268,*">
+            ColumnDefinitions="Auto,*">
             <ScrollViewer
+                x:Name="SettingsPane"
+                Canvas.ZIndex="1"
+                Width="268"
+                Margin="32,0,0,0"
                 Padding="8"
-                Background="{ThemeResource LayerFillColorDefaultBrush}">
+                Visibility="{x:Bind SettingsToggle.IsChecked.Value, Mode=OneWay}"
+                Background="{ThemeResource PlaygroundPanelBrush}">
                 <StackPanel Spacing="8">
                     <TextBox
                         x:Name="SettingsFilter"
@@ -537,20 +605,20 @@
             </ScrollViewer>
             <Grid
                 x:Name="GraphHost"
-                Grid.Column="1"
-                Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                Grid.ColumnSpan="2"
+                Background="{ThemeResource GraphBackgroundBrush}">
                 <Canvas
                     x:Name="GridLayer"
                     IsHitTestVisible="False"
                     Visibility="{x:Bind Model.ShowGridLines, Mode=OneWay}">
                     <Path
                         x:Name="CoarseGrid"
-                        Opacity="0.30"
-                        Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+                        Opacity="0.5"
+                        Stroke="{ThemeResource GridLinesBrush}" />
                     <Path
                         x:Name="FineGrid"
-                        Opacity="0.15"
-                        Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+                        Opacity="1"
+                        Stroke="{ThemeResource GridLinesBrush}" />
                 </Canvas>
                 <local:PlaygroundEditor
                     x:Name="Editor"
@@ -606,12 +674,24 @@
                     </n:Minimap.ItemTemplate>
                 </n:Minimap>
             </Grid>
+            <ToggleButton
+                x:Name="SettingsToggle"
+                Canvas.ZIndex="2"
+                Width="32"
+                Padding="0,8"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="Show or hide settings"
+                IsChecked="True"
+                ToolTipService.ToolTip="Show or hide settings">
+                <SymbolIcon Symbol="Setting" />
+            </ToggleButton>
         </Grid>
 
         <Grid
             Grid.Row="2"
             Padding="8,4"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            Background="{ThemeResource PlaygroundPanelBrush}"
             ColumnDefinitions="*,Auto">
             <TextBlock Text="{x:Bind Model.GraphSummary, Mode=OneWay}" />
             <StackPanel

@@ -33,11 +33,13 @@ dotnet run --project Examples/Nodify.Playground.WinUI/Nodify.Playground.WinUI.cs
 
 To use Nodify in a WinUI app, add a project reference to [Nodify.WinUI.csproj](Nodify.WinUI/Nodify.WinUI.csproj) and use `xmlns:nodify="using:Nodify"` to reference the controls in XAML. Default styles load automatically.
 
+Run the mouse and keyboard regression scenarios for all five examples on an unlocked Windows desktop with `./Tests/VerifyExamples.ps1`. The script builds the Release client and runs each example in its own process.
+
 ## WinUI examples
 
 ### Calculator
 
-Connect arithmetic operations and see the result update as you change the input values. [Source](Examples/Nodify.Calculator.WinUI)
+Right-click the canvas or press Shift+F10 to add an operation. Alt-click a port to disconnect it. With the graph focused, press C to group selected nodes, Delete to remove them, and Ctrl+Z or Ctrl+Y to undo or redo a graph edit. Double-click a Calculator node to open its graph in a tab. [Source](Examples/Nodify.Calculator.WinUI)
 
 ![Calculator updates the sum as an input changes](Screenshots/WinUI-Calculator.gif)
 

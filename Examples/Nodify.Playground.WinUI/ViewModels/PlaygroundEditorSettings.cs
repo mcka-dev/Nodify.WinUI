@@ -16,6 +16,11 @@ public sealed partial class PlaygroundEditorSettings : ObservableObject
     [ObservableProperty]
     public partial bool CanSelectMultipleNodes { get; set; } = true;
 
+    public uint DirectionalArrowsCount { get; } = 3;
+
+    [ObservableProperty]
+    public partial bool AnimateConnections { get; set; }
+
     [ObservableProperty]
     public partial bool SelectableConnections { get; set; } = true;
 

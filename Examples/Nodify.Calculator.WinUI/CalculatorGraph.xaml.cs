@@ -53,6 +53,7 @@ public sealed partial class CalculatorGraph : UserControl
         AddShortcut(VirtualKey.Z, VirtualKeyModifiers.Control, () => Calculator?.UndoCommand);
         AddShortcut(VirtualKey.Y, VirtualKeyModifiers.Control, () => Calculator?.RedoCommand);
         AddShortcut(VirtualKey.Delete, VirtualKeyModifiers.None, () => Calculator?.DeleteSelectionCommand);
+        AddShortcut(VirtualKey.C, VirtualKeyModifiers.None, () => Calculator?.GroupSelectionCommand);
     }
 
     public CalculatorViewModel? Calculator
@@ -87,15 +88,16 @@ public sealed partial class CalculatorGraph : UserControl
             return;
         _menuPress = null;
 
-        var menu = _menu;
-        var createAtCenter = new RelayCommand<OperationInfoViewModel>(
-            operation =>
+        _canvasMenu.Items.Clear();
+        foreach (var operation in _menu.AvailableOperations)
+        {
+            _canvasMenu.Items.Add(new MenuFlyoutItem
             {
-                var location = Editor.GetLocationInsideEditor(new Point(Editor.ActualWidth / 2, Editor.ActualHeight / 2), Editor);
-                CreateAt(menu, location, operation!);
-            }, operation => operation != null);
-        PopulateMenu(OperationFlyout, _menu.AvailableOperations, createAtCenter);
-        PopulateMenu(_canvasMenu, _menu.AvailableOperations, _menu.CreateOperationCommand);
+                Text = operation.Title ?? string.Empty,
+                Command = _menu.CreateOperationCommand,
+                CommandParameter = operation
+            });
+        }
         _menu.PropertyChanged += OnMenuChanged;
     }
 
@@ -107,21 +109,6 @@ public sealed partial class CalculatorGraph : UserControl
         _menu.Close();
         _menu = null;
         _canvasMenu.Hide();
-    }
-
-    private static void PopulateMenu(MenuFlyout flyout, IEnumerable<OperationInfoViewModel> operations,
-        IRelayCommand<OperationInfoViewModel> command)
-    {
-        flyout.Items.Clear();
-        foreach (var operation in operations)
-        {
-            flyout.Items.Add(new MenuFlyoutItem
-            {
-                Text = operation.Title ?? string.Empty,
-                Command = command,
-                CommandParameter = operation
-            });
-        }
     }
 
     private static void CreateAt(OperationsMenuViewModel menu, Point graphLocation, OperationInfoViewModel operation)
@@ -155,6 +142,19 @@ public sealed partial class CalculatorGraph : UserControl
                 Position = new Point((target.X - origin.X) * Editor.ViewportZoom, (target.Y - origin.Y) * Editor.ViewportZoom)
             });
         });
+    }
+
+    private void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (_menu == null || args.TryGetPosition(Editor, out _) || !BelongsToEditor(args.OriginalSource))
+            return;
+
+        if (_menu.IsVisible)
+            _menu.Close();
+        else
+            _menu.OpenAt(new Point(Editor.ViewportLocation.X + Editor.ViewportSize.Width / 3,
+                Editor.ViewportLocation.Y + Editor.ViewportSize.Height / 3));
+        args.Handled = true;
     }
 
     private void OnGraphRightTapped(object sender, RightTappedRoutedEventArgs args)
@@ -207,6 +207,8 @@ public sealed partial class CalculatorGraph : UserControl
             Calculator?.CancelConnection();
     }
 
+    public static IReadOnlyList<string> PaletteOutput { get; } = new[] { "Output" };
+
     private void OnPalettePressed(object sender, PointerRoutedEventArgs args)
     {
         if (_paletteDrag != null ||
@@ -239,7 +241,8 @@ public sealed partial class CalculatorGraph : UserControl
         var point = args.GetCurrentPoint(Editor).Position;
         if (Calculator?.OperationsMenu is { } menu &&
             HasMoved(drag.Start, args.GetCurrentPoint(this).Position) &&
-            new Rect(0, 0, Editor.ActualWidth, Editor.ActualHeight).Contains(point))
+            new Rect(default, Editor.RenderSize).Contains(point) &&
+            !new Rect(default, Palette.RenderSize).Contains(args.GetCurrentPoint(Palette).Position))
             CreateAt(menu, Editor.GetLocationInsideEditor(point, Editor), drag.Operation);
     }
 
@@ -267,15 +270,16 @@ public sealed partial class CalculatorGraph : UserControl
             operation.Size = args.NewSize;
     }
 
-    private void OnOpenCalculator(object sender, RoutedEventArgs args)
+    private void OnOpenCalculator(object sender, DoubleTappedRoutedEventArgs args)
     {
-        if (sender is not Button { DataContext: CalculatorOperationViewModel operation })
+        if (sender is not Node { DataContext: CalculatorOperationViewModel operation })
             return;
 
         for (DependencyObject? parent = this; parent != null; parent = VisualTreeHelper.GetParent(parent))
         {
             if (parent is CalculatorGraph { EditorModel: { } editor })
             {
+                args.Handled = true;
                 editor.OpenCalculatorCommand.Execute(operation.InnerCalculator);
                 break;
             }
@@ -287,6 +291,10 @@ public sealed partial class CalculatorGraph : UserControl
         var accelerator = new KeyboardAccelerator { Key = key, Modifiers = modifiers, ScopeOwner = Editor };
         accelerator.Invoked += (_, args) =>
         {
+            var focused = FocusManager.GetFocusedElement(Editor.XamlRoot);
+            if (focused is TextBox || focused == null || !BelongsToEditor(focused))
+                return;
+
             if (key == VirtualKey.Delete && Editor.SelectedConnection is ConnectionViewModel connection &&
                 Calculator?.RemoveConnectionCommand is { } remove &&
                 remove.CanExecute(connection))

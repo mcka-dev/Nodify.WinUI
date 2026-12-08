@@ -183,10 +183,11 @@ internal static class CalculatorGifChecks
 #if !SCENARIO_WPF
         async Task OpenNestedTabAsync()
         {
-            var button = await ReadyAsync(() => Find<Button>(Container(editor, nested),
-                candidate => Equals(candidate.Content, "Open calculator") && candidate.ActualWidth > 0),
-                "the Open calculator button");
-            await input.ClickAsync(input.Center(button));
+            var header = await ReadyAsync(() => Find<FrameworkElement>(Container(editor, nested),
+                element => element.Name == "HeaderContainer" && element.ActualWidth > 0),
+                "the nested Calculator header");
+            await ContractClient.NativePointer.ClickConnectionAsync(window, input.Center(header),
+                () => !editor.IsLoaded, doubleClick: true);
         }
 #endif
 

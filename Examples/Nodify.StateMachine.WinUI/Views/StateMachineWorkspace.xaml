@@ -4,36 +4,32 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Nodify.StateMachine.WinUI"
     xmlns:n="using:Nodify"
-    xmlns:vm="using:Nodify.StateMachine">
+    xmlns:vm="using:Nodify.StateMachine"
+    RequestedTheme="Light">
     <UserControl.Resources>
-        <SolidColorBrush x:Key="ActivePathBrush" Color="{ThemeResource SystemAccentColor}" />
-        <SolidColorBrush x:Key="IdlePathBrush" Color="{ThemeResource SystemBaseMediumColor}" />
+        <SolidColorBrush x:Key="IdlePathBrush" Color="#5CA2C9" />
+        <SolidColorBrush x:Key="MachinePanelBrush" Color="#E9EEFE" />
         <local:PathBrushConverter
             x:Key="PathBrush"
-            ActiveBrush="{StaticResource ActivePathBrush}"
+            ActiveBrush="{x:Bind local:StateMachineWorkspace.ActivePathBrush}"
             IdleBrush="{StaticResource IdlePathBrush}" />
 
-        <Style x:Key="StateTileStyle" TargetType="n:StateNode">
-            <Setter Property="MinWidth" Value="128" />
-            <Setter Property="Padding" Value="8,4" />
-            <Setter Property="BorderThickness" Value="4" />
-        </Style>
         <DataTemplate x:Key="StateTitleTemplate" x:DataType="vm:StateViewModel">
             <TextBlock Text="{x:Bind Name, Mode=OneWay}" />
         </DataTemplate>
         <DataTemplate x:Key="StateTemplate" x:DataType="vm:StateViewModel">
             <n:StateNode
                 Anchor="{x:Bind Anchor, Mode=TwoWay}"
-                BorderBrush="{x:Bind IsActive, Mode=OneWay, Converter={StaticResource PathBrush}}"
+                BorderBrush="{x:Bind local:StateMachineWorkspace.StateBrush(IsActive, IsEditable), Mode=OneWay}"
                 Content="{x:Bind}"
                 ContentTemplate="{StaticResource StateTitleTemplate}"
-                HighlightBrush="{x:Bind IsActive, Mode=OneWay, Converter={StaticResource PathBrush}}"
-                IsConnected="True"
-                Style="{StaticResource StateTileStyle}" />
+                IsConnected="True" />
         </DataTemplate>
         <DataTemplate x:Key="TransitionTemplate" x:DataType="vm:TransitionViewModel">
             <n:LineConnection
                 n:BaseConnection.IsSelectable="True"
+                OutlineBrush="Transparent"
+                OutlineThickness="5"
                 Source="{x:Bind Source.Anchor, Mode=OneWay}"
                 SourceOffset="{x:Bind local:StateMachineWorkspace.EdgeOffset(Source.Size), Mode=OneWay}"
                 SourceOffsetMode="Edge"
@@ -91,24 +87,33 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid ColumnDefinitions="300,*">
         <Grid
-            Padding="16,8"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            Grid.Column="1"
+            Canvas.ZIndex="1"
+            Padding="4"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Background="{StaticResource MachinePanelBrush}"
             ColumnDefinitions="*,Auto">
             <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    x:Name="PauseButton"
+                    MinWidth="72"
+                    Command="{x:Bind Model.PauseCommand}"
+                    Content="{x:Bind local:StateMachineWorkspace.PauseLabel(Model.Runner.State), Mode=OneWay}" />
                 <Button
                     x:Name="RunButton"
                     MinWidth="72"
                     Command="{x:Bind Model.RunCommand}"
                     Content="{x:Bind local:StateMachineWorkspace.RunLabel(Model.Runner.State), Mode=OneWay}"
                     Style="{StaticResource AccentButtonStyle}" />
-                <Button
-                    x:Name="PauseButton"
-                    MinWidth="72"
-                    Command="{x:Bind Model.PauseCommand}"
-                    Content="{x:Bind local:StateMachineWorkspace.PauseLabel(Model.Runner.State), Mode=OneWay}" />
-                <Button Command="{x:Bind AddStateCommand}" Content="Add state" />
+                <Button AutomationProperties.Name="Zoom in" Command="{x:Bind Editor.Commands.ZoomIn}">
+                    <SymbolIcon Symbol="ZoomIn" />
+                </Button>
+                <Button AutomationProperties.Name="Zoom out" Command="{x:Bind Editor.Commands.ZoomOut}">
+                    <SymbolIcon Symbol="ZoomOut" />
+                </Button>
                 <Button Command="{x:Bind Editor.Commands.FitToScreen}" Content="Fit" />
             </StackPanel>
             <StackPanel
@@ -124,9 +129,10 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,264">
+        <Grid Grid.ColumnSpan="2" ColumnDefinitions="300,*">
             <local:StateMachineEditor
                 x:Name="Editor"
+                Grid.Column="1"
                 ConnectionCompletedCommand="{x:Bind Model.CreateTransitionCommand}"
                 ConnectionTemplate="{StaticResource TransitionTemplate}"
                 Connections="{x:Bind Model.Transitions}"
@@ -138,6 +144,7 @@
                 SelectedConnection="{x:Bind Inspector.SelectedTransition, Mode=TwoWay}"
                 SelectedItems="{x:Bind Model.SelectedStates}" />
             <TextBlock
+                Grid.Column="1"
                 Margin="12"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Bottom"
@@ -146,9 +153,8 @@
                 Text="{x:Bind Model.Runner.ErrorMessage, Mode=OneWay}" />
 
             <ScrollViewer
-                Grid.Column="1"
                 Padding="16"
-                Background="{ThemeResource LayerFillColorDefaultBrush}">
+                Background="{StaticResource MachinePanelBrush}">
                 <StackPanel Spacing="8">
                     <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Blackboard" />
                     <ListView
@@ -184,7 +190,10 @@
                                 ItemsSource="{x:Bind Model.Blackboard.Actions}"
                                 SelectedItem="{x:Bind Model.SelectedState.ActionReference, Mode=TwoWay}" />
                             <ItemsControl ItemTemplate="{StaticResource ParameterTemplate}" ItemsSource="{x:Bind Inspector.StateBindings, Mode=OneWay}" />
-                            <Button Command="{x:Bind Model.DeleteSelectionCommand}" Content="Delete state" />
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Button Command="{x:Bind AddStateCommand}" Content="Add state" />
+                                <Button Command="{x:Bind Model.DeleteSelectionCommand}" Content="Delete state" />
+                            </StackPanel>
                         </StackPanel>
                     </Expander>
                     <Expander

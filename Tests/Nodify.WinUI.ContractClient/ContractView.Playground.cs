@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Nodify;
 using Nodify.Playground;
@@ -93,6 +94,17 @@ public sealed partial class ContractView
         var splitEdge = graph.Connections[0];
         await WaitForAsync(() => EdgeOrNull(splitEdge) is LineConnection { IsLoaded: true }, "Playground straight connection template");
         var splitView = (LineConnection)EdgeOrNull(splitEdge)!;
+        foreach (var (shape, color) in new[] { (ConnectorShape.Square, Microsoft.UI.Colors.MediumSlateBlue),
+            (ConnectorShape.Triangle, Microsoft.UI.Colors.MediumVioletRed) })
+        {
+            target.Shape = shape;
+            await WaitForAsync(() => splitView.Stroke is SolidColorBrush edgeBrush && edgeBrush.Color == color &&
+                targetPort.BorderBrush is SolidColorBrush portBrush && portBrush.Color == color, $"WPF {shape} port and connection colors");
+        }
+        target.Shape = ConnectorShape.Circle;
+        model.EditorSettings.AnimateConnections = true;
+        await WaitForAsync(() => splitView.IsAnimatingDirectionalArrows && splitView.DirectionalArrowsCount == 3, "Animate three directional arrows");
+        model.EditorSettings.AnimateConnections = false;
         var split = new Point((splitView.Source.X + splitView.Target.X) / 2, (splitView.Source.Y + splitView.Target.Y) / 2);
         if (nativeInput)
         {
@@ -126,7 +138,19 @@ public sealed partial class ContractView
         outputPort.UpdatePendingConnection(original.Anchor);
         outputPort.EndConnecting();
         var additionalEdge = graph.Connections.Single(edge => edge.Output == first && edge.Input == original);
-        additionalEdge.DisconnectCommand.Execute(null);
+        if (nativeInput)
+        {
+            await WaitForAsync(() => EdgeOrNull(additionalEdge) is LineConnection { ConnectionGeometry: not null }, "New straight connection");
+            var line = (LineConnection)EdgeOrNull(additionalEdge)!;
+            var middle = new Point((line.Source.X + line.Target.X) / 2, (line.Source.Y + line.Target.Y) / 2);
+            var remaining = graph.Connections.Where(edge => edge != additionalEdge).ToArray();
+            await NativePointer.CutAsync(window, At(new Point(middle.X, middle.Y - 12)), At(new Point(middle.X, middle.Y + 12)),
+                () => editor.IsCutting, () => CuttingLine.GetIsOverElement(line));
+            Require(graph.Connections.SequenceEqual(remaining), "A cut must remove only the crossed Playground connection.");
+            Console.WriteLine("PASS Playground: native cut removes only the crossed connection");
+        }
+        else
+            additionalEdge.DisconnectCommand.Execute(null);
 
         var nodeIdentities = graph.Nodes.ToArray();
         var edgeIdentities = graph.Connections.ToArray();
@@ -152,7 +176,14 @@ public sealed partial class ContractView
             graph.SelectedNodes.SequenceEqual(new[] { first.Node }) && graph.SelectedConnections.SequenceEqual(new[] { edgeIdentities[0] }),
             "Switching settings and templates must preserve graph identities, locations and selections.");
         Require(model.CommentSelectionCommand.CanExecute(null), "A node selection must enable Add comment.");
-        model.CommentSelectionCommand.Execute(null);
+        if (nativeInput)
+        {
+            editor.Focus(FocusState.Programmatic);
+            await NativePointer.PressKeyAsync(window, At(first.Anchor), VIRTUAL_KEY.VK_C, null,
+                () => graph.Nodes.OfType<CommentNodeViewModel>().Any(), "C groups the selected nodes in a comment");
+        }
+        else
+            model.CommentSelectionCommand.Execute(null);
         await WaitForAsync(() => FindVisualOrNull<GroupingNode>(editor, candidate => candidate.DataContext is CommentNodeViewModel) is { IsLoaded: true },
             "Playground comment template");
         Console.WriteLine("PASS Playground: settings filter, visual template replacement, selections and comments");
@@ -168,6 +199,25 @@ public sealed partial class ContractView
         Console.WriteLine($"PASS Playground: saved load graph, {loadFixture.Nodes.Count} nodes and {loadFixture.Connections.Count} edges");
         if (nativeInput)
         {
+            var group = FindVisual<GroupingNode>(editor, element => element.DataContext is CommentNodeViewModel);
+            var comment = (CommentNodeViewModel)group.DataContext;
+            var thumb = FindVisual<Thumb>(group, element => element.Name == "PART_ResizeThumb");
+            editor.BringIntoView(new Point(comment.Location.X + comment.Size.Width, comment.Location.Y + comment.Size.Height), false);
+            editor.UpdateLayout();
+            var size = comment.Size;
+            var grip = new Point(thumb.ActualWidth / 2, thumb.ActualHeight / 2);
+            await NativePointer.DragAsync(window, NativePointer.ToScreen(window, thumb, grip),
+                NativePointer.ToScreen(window, thumb, new Point(grip.X + 45, grip.Y + 45)), false,
+                () => thumb.IsDragging, () => group.Width > size.Width && group.Height > size.Height,
+                settleCursor: true);
+            await WaitForAsync(() => comment.Size.Width == group.ActualWidth && comment.Size.Height == group.ActualHeight &&
+                comment.Size.Width > size.Width && comment.Size.Height > size.Height, "Commit the resized comment to its model");
+            var map = FindVisual<Minimap>(workspace, element => element.Name == "Map");
+            double zoom = editor.ViewportZoom;
+            await NativePointer.WheelAsync(window, NativePointer.ToScreen(window, map,
+                new Point(map.ActualWidth / 2, map.ActualHeight / 2)), () => editor.ViewportZoom != zoom);
+            Require(map.ViewportLocation == editor.ViewportLocation, "Minimap zoom must keep the graph and map synchronized.");
+            Console.WriteLine("PASS Playground: native C, resizing the comment and minimap wheel zoom");
             model.ShowFrameRate = true;
             await WaitForAsync(() => model.FrameRateText.EndsWith(" FPS", StringComparison.Ordinal), "Enabled frame-rate indicator");
             model.ShowFrameRate = false;

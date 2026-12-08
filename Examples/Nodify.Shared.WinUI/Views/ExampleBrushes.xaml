@@ -1,0 +1,48 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush
+                x:Key="CalculatorToolboxBrush"
+                Color="#B3D4DCF2" />
+            <SolidColorBrush
+                x:Key="GridLinesBrush"
+                Color="#7EB4EA" />
+            <SolidColorBrush
+                x:Key="GraphBackgroundBrush"
+                Color="White" />
+            <SolidColorBrush
+                x:Key="PlaygroundPanelBrush"
+                Color="#E9EEFE" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush
+                x:Key="CalculatorToolboxBrush"
+                Color="#B3333337" />
+            <SolidColorBrush
+                x:Key="GridLinesBrush"
+                Color="#333337" />
+            <SolidColorBrush
+                x:Key="GraphBackgroundBrush"
+                Color="#1E1E1E" />
+            <SolidColorBrush
+                x:Key="PlaygroundPanelBrush"
+                Color="#1A1A1A" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush
+                x:Key="CalculatorToolboxBrush"
+                Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush
+                x:Key="GridLinesBrush"
+                Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush
+                x:Key="GraphBackgroundBrush"
+                Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush
+                x:Key="PlaygroundPanelBrush"
+                Color="{ThemeResource SystemColorWindowColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

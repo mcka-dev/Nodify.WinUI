@@ -1,7 +1,8 @@
 <UserControl
     x:Class="Nodify.Workflow.WinUI.WorkflowWorkspace"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark">
     <Grid RowDefinitions="Auto,*">
         <Grid
             Padding="16,8"
@@ -38,10 +39,15 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="ChildColumn" Width="0" />
+                <ColumnDefinition x:Name="RootColumn" Width="*" />
+            </Grid.ColumnDefinitions>
             <StackPanel
                 x:Name="Sidebar"
-                Width="192"
+                Width="220"
                 Padding="16"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 Spacing="8">
@@ -59,8 +65,13 @@
                 </ItemsControl>
             </StackPanel>
             <ContentControl
-                x:Name="CanvasHost"
+                x:Name="ChildHost"
                 Grid.Column="1"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch" />
+            <ContentControl
+                x:Name="RootHost"
+                Grid.Column="2"
                 HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Stretch" />
         </Grid>

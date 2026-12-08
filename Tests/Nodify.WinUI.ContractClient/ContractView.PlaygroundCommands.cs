@@ -133,6 +133,17 @@ public sealed partial class ContractView
         settings.MaxZoom = 2;
         model.ResetCommand.Execute(null);
 
+        if (nativeInput)
+        {
+            var togglePane = FindVisual<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>(workspace, button => button.Name == "SettingsToggle");
+            var pane = FindVisual<ScrollViewer>(workspace, scroll => scroll.Name == "SettingsPane");
+            double graphWidth = editor.ActualWidth;
+            Require(pane.Visibility == Visibility.Visible, "The Playground settings are initially expanded.");
+            await NativePointer.ClickButtonAsync(window, NativePointer.ToScreen(window, togglePane,
+                new Point(togglePane.ActualWidth / 2, togglePane.ActualHeight / 2)), "Hide settings", () => pane.Visibility == Visibility.Collapsed);
+            Require(editor.ActualWidth == graphWidth, "Toggling the settings overlay must preserve the viewport width.");
+        }
+
         var source = new FlowNodeViewModel { Title = "Source", Location = new Point(48, 80) };
         source.Output.Add(new ConnectorViewModel { Title = "Output" });
         var destination = new FlowNodeViewModel { Title = "Target", Location = new Point(290, 100) };

@@ -1,11 +1,19 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
+using Nodify.Interactivity;
 
 namespace Nodify.Calculator.WinUI;
 
 public sealed partial class CalculatorEditor : NodifyEditor
 {
-    public CalculatorEditor() => GridCellSize = 15;
+    public CalculatorEditor()
+    {
+        GridCellSize = 15;
+        var gestures = new EditorGestures();
+        gestures.Apply(EditorGestures.Mappings);
+        gestures.Editor.Cutting.Unbind();
+        InputGestures = gestures;
+    }
 
     protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
     {

@@ -5,9 +5,17 @@
     xmlns:local="using:Nodify.Workflow.WinUI"
     xmlns:n="using:Nodify">
     <UserControl.Resources>
+        <Style
+            x:Key="WorkflowCuttingLine"
+            TargetType="n:CuttingLine">
+            <Setter Property="Fill" Value="{ThemeResource AccentFillColorTertiaryBrush}" />
+            <Setter Property="Stroke" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            <Setter Property="StrokeDashArray" Value="1,5" />
+            <Setter Property="StrokeThickness" Value="2" />
+        </Style>
         <Style x:Key="StepCard" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlElevationBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
         </Style>
@@ -53,14 +61,22 @@
         </DataTemplate>
         <DataTemplate x:Key="RootEdge">
             <n:LineConnection
+                Stroke="{ThemeResource AccentFillColorTertiaryBrush}"
+                Fill="{ThemeResource AccentFillColorTertiaryBrush}"
                 Source="{Binding From.OutAnchorPosition.Value}"
+                SourceOffset="8,0"
                 SourceOrientation="Vertical"
                 StrokeThickness="3"
                 Target="{Binding To.InAnchorPosition.Value}"
+                TargetOffset="8,0"
                 TargetOrientation="Vertical" />
         </DataTemplate>
         <DataTemplate x:Key="ChildEdge">
             <n:StepConnection
+                SourceOffset="8,0"
+                TargetOffset="8,0"
+                Stroke="{ThemeResource AccentFillColorTertiaryBrush}"
+                Fill="{ThemeResource AccentFillColorTertiaryBrush}"
                 Source="{Binding From.OutAnchorPosition.Value}"
                 StrokeThickness="3"
                 Target="{Binding To.InAnchorPosition.Value}" />
@@ -68,7 +84,9 @@
     </UserControl.Resources>
 
     <Grid RowDefinitions="*,Auto">
-        <local:WorkflowEditor x:Name="Editor" />
+        <local:WorkflowEditor
+            x:Name="Editor"
+            CuttingLineStyle="{StaticResource WorkflowCuttingLine}" />
         <StackPanel
             x:Name="ChildTools"
             Grid.Row="1"

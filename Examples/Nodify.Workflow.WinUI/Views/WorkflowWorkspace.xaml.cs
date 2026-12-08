@@ -15,15 +15,16 @@ public sealed partial class WorkflowWorkspace : UserControl, IDisposable
     private WeakReference<Control>? _graphFocus;
     private bool _disposed;
     internal ApplicationViewModel Model { get; } = new();
-    internal WorkflowEditor? GraphEditor => (CanvasHost.Content as WorkflowCanvas)?.Graph;
+    internal WorkflowEditor? GraphEditor => ((ChildHost.Content ?? RootHost.Content) as WorkflowCanvas)?.Graph;
     internal ContentDialog? ActiveSettingsDialog { get; private set; }
 
     public WorkflowWorkspace()
     {
         InitializeComponent();
         DataContext = Model;
+        RootHost.Content = new WorkflowCanvas(Model.MainWorkflow.Value);
         _subscriptions.Add(Model.Navigation.CurrentView.Subscribe(ShowWorkflow));
-        _subscriptions.Add(Model.IsZenMode.Subscribe(zen => Sidebar.Visibility = zen ? Visibility.Collapsed : Visibility.Visible));
+        _subscriptions.Add(Model.IsZenMode.Subscribe(UpdatePanels));
         Model.SettingsRequested += ShowSettings;
     }
 
@@ -32,16 +33,19 @@ public sealed partial class WorkflowWorkspace : UserControl, IDisposable
         if (GraphEditor is { } previous)
             previous.GotFocus -= RememberFocus;
         _graphFocus = null;
-        if (current is WorkflowDesignerViewModel workflow)
-        {
-            var canvas = new WorkflowCanvas(workflow);
-            canvas.Graph.GotFocus += RememberFocus;
-            CanvasHost.Content = canvas;
-        }
-        else
-        {
-            CanvasHost.Content = null;
-        }
+        ChildHost.Content = current is SubWorkflowDesignerViewModel child ? new WorkflowCanvas(child) : null;
+        if (GraphEditor is { } editor)
+            editor.GotFocus += RememberFocus;
+        UpdatePanels(Model.IsZenMode.Value);
+    }
+
+    private void UpdatePanels(bool zen)
+    {
+        bool nested = ChildHost.Content != null;
+        Sidebar.Visibility = zen ? Visibility.Collapsed : Visibility.Visible;
+        ChildColumn.Width = nested ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        RootColumn.Width = nested ? new GridLength(zen ? 0 : 350) : new GridLength(1, GridUnitType.Star);
+        RootHost.Visibility = nested && zen ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void RememberFocus(object sender, RoutedEventArgs args)
@@ -106,7 +110,10 @@ public sealed partial class WorkflowWorkspace : UserControl, IDisposable
         ActiveSettingsDialog?.Hide();
         Model.SettingsRequested -= ShowSettings;
         _subscriptions.Dispose();
-        ShowWorkflow(null);
+        if (GraphEditor is { } editor)
+            editor.GotFocus -= RememberFocus;
+        ChildHost.Content = null;
+        RootHost.Content = null;
         Model.Dispose();
     }
 }

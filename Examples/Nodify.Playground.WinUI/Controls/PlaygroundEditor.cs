@@ -11,6 +11,7 @@ public sealed class PlaygroundEditor : NodifyEditor
 
     static PlaygroundEditor()
     {
+        EnableCuttingLinePreview = true;
         InputProcessor.Shared<Connector>.ReplaceHandlerFactory<ConnectorState.Connecting>(port => new PlaygroundConnecting(port));
         InputProcessor.Shared<Connector>.RegisterHandlerFactory(port => new RetargetConnections(port));
     }

@@ -59,6 +59,10 @@
         <DataTemplate x:Key="CategoryList">
             <ItemsControl ItemTemplate="{StaticResource CategoryRow}" ItemsSource="{Binding Categories}" />
         </DataTemplate>
+        <local:SettingsPageTemplateSelector
+            x:Key="SettingsPages"
+            Bindings="{StaticResource BindingList}"
+            Categories="{StaticResource CategoryList}" />
     </UserControl.Resources>
 
     <Grid Width="432" RowDefinitions="Auto,*">
@@ -78,13 +82,15 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <ScrollViewer
+            x:Name="SettingsScroll"
             Grid.Row="1"
             MaxHeight="448"
             VerticalScrollBarVisibility="Auto">
             <ContentControl
-                x:Name="PageHost"
                 Padding="0,0,12,0"
-                HorizontalContentAlignment="Stretch" />
+                HorizontalContentAlignment="Stretch"
+                Content="{Binding NavigationService.CurrentView.Value, Mode=OneWay}"
+                ContentTemplateSelector="{StaticResource SettingsPages}" />
         </ScrollViewer>
     </Grid>
 </UserControl>
