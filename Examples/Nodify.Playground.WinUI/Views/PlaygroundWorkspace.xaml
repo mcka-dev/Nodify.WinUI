@@ -539,7 +539,7 @@
                 x:Name="GraphHost"
                 Grid.Column="1"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-                <Grid
+                <Canvas
                     x:Name="GridLayer"
                     IsHitTestVisible="False"
                     Visibility="{x:Bind Model.ShowGridLines, Mode=OneWay}">
@@ -551,7 +551,7 @@
                         x:Name="FineGrid"
                         Opacity="0.15"
                         Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
-                </Grid>
+                </Canvas>
                 <local:PlaygroundEditor
                     x:Name="Editor"
                     AutoPanEdgeDistance="{x:Bind Model.EditorSettings.AutoPanningEdgeDistance, Mode=OneWay}"

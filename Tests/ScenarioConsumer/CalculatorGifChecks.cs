@@ -344,7 +344,7 @@ internal static class CalculatorGifChecks
             "grid geometry must follow the zoom");
         static bool Spacing(GridPath path, double expected) =>
             path.Data is GeometryGroup { Children.Count: > 1 } geometry && geometry.Children[1] is LineGeometry line &&
-            Math.Abs(line.StartPoint.X - expected) < 0.001;
+            path.RenderTransform is CompositeTransform transform && Math.Abs(line.StartPoint.X * transform.ScaleX - expected) < 0.001;
 #endif
         await Task.CompletedTask;
     }

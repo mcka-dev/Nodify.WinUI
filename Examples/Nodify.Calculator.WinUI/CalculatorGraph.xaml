@@ -193,7 +193,7 @@
             Grid.Row="1"
             Grid.Column="1"
             Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-            <Grid
+            <Canvas
                 x:Name="GridLayer"
                 IsHitTestVisible="False">
                 <Path
@@ -204,7 +204,7 @@
                     x:Name="FineGrid"
                     Opacity="0.15"
                     Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
-            </Grid>
+            </Canvas>
             <local:CalculatorEditor
                 x:Name="Editor"
                 Background="Transparent"
