@@ -18,7 +18,6 @@ public class CanvasToolbarViewModel : ObservableObject
     }
 
     public CanvasViewModel Canvas { get; }
-    public IReadOnlyList<CanvasTool> Tools => AvailableTools;
     public bool CanSelectTool => !Locked;
     public IRelayCommand ToggleLockCommand { get; }
     public EditorGestures DefaultGestures { get; } = new();
@@ -45,8 +44,21 @@ public class CanvasToolbarViewModel : ObservableObject
         get => _selectedTool;
         set
         {
-            if (SetProperty(ref _selectedTool, Locked ? CanvasTool.None : value))
-                OnPropertyChanged(nameof(Gestures));
+            if (!SetProperty(ref _selectedTool, Locked ? CanvasTool.None : value))
+                return;
+
+            OnPropertyChanged(nameof(SelectedToolIndex));
+            OnPropertyChanged(nameof(Gestures));
+        }
+    }
+
+    public int SelectedToolIndex
+    {
+        get => (int)SelectedTool;
+        set
+        {
+            if ((uint)value < (uint)AvailableTools.Length)
+                SelectedTool = AvailableTools[value];
         }
     }
 

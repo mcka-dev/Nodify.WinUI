@@ -7,8 +7,8 @@ namespace Nodify.Shapes.Canvas;
 
 public class ShapeToolbarViewModel : ObservableObject, ICanvasDecorator
 {
-    private const double PaletteOffset = 40;
     private const double PaletteGap = 4;
+    private double _paletteHeight;
     private ShapeViewModel? _shape;
     private double _viewportTop;
     private double _zoom = 1;
@@ -18,7 +18,7 @@ public class ShapeToolbarViewModel : ObservableObject, ICanvasDecorator
 
     public ShapeToolbarViewModel()
     {
-        SetColorCommand = new RelayCommand<Color>(color => _shape!.Color = color, _ => IsVisible);
+        SetColorCommand = new RelayCommand<Color>(color => _shape!.Color = color, _ => IsVisible && _enabled);
         Palette = ShapeViewModel.Colors;
     }
 
@@ -46,7 +46,7 @@ public class ShapeToolbarViewModel : ObservableObject, ICanvasDecorator
     public Point Location { get => _location; set => SetProperty(ref _location, value); }
     public IReadOnlyList<Color> Palette { get; }
     public IRelayCommand<Color> SetColorCommand { get; }
-    public bool IsVisible => _shape != null && _enabled && !_hidden;
+    public bool IsVisible => _shape != null && !_hidden;
 
     internal void SetHidden(bool hidden)
     {
@@ -69,6 +69,15 @@ public class ShapeToolbarViewModel : ObservableObject, ICanvasDecorator
         UpdateLocation();
     }
 
+    internal void UpdateHeight(double height)
+    {
+        if (height <= 0 || _paletteHeight == height)
+            return;
+
+        _paletteHeight = height;
+        UpdateLocation();
+    }
+
     private void OnShapeChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName is nameof(ShapeViewModel.Location) or nameof(ShapeViewModel.Height))
@@ -81,7 +90,7 @@ public class ShapeToolbarViewModel : ObservableObject, ICanvasDecorator
             return;
         var point = shape.Location;
         // Move the entire decorator so its interactive layout follows the palette.
-        double above = point.Y - PaletteOffset / _zoom;
+        double above = point.Y - (_paletteHeight + PaletteGap) / _zoom;
         double y = above >= _viewportTop ? above : point.Y + shape.Height + PaletteGap / _zoom;
         Location = new Point(point.X, y);
     }

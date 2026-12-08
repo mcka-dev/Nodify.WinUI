@@ -35,6 +35,8 @@ public sealed partial class ContractView
         int initialCount = model.Connections.Count;
         try
         {
+            model.SelectedShapes.Add(sourceShape);
+            model.SelectedShapes.Add(targetShape);
             editor.ViewportZoom = 0.35;
             editor.ViewportLocation = default;
             targetShape.Location = new Point(editor.ActualWidth * 2.1, editor.ActualHeight * 1.4);
@@ -107,6 +109,7 @@ public sealed partial class ContractView
             editor.ViewportLocation = originalViewport;
             overlay.Stroke = originalStroke;
             overlay.StrokeThickness = originalStrokeThickness;
+            model.SelectedShapes.Clear();
         }
     }
 

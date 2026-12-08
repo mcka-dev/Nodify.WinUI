@@ -7,13 +7,35 @@
     Width="{x:Bind Shape.Width, Mode=OneWay}"
     Height="{x:Bind Shape.Height, Mode=OneWay}">
     <UserControl.Resources>
-        <ControlTemplate x:Key="ShapeResizeThumb" TargetType="Thumb">
+        <ControlTemplate
+            x:Key="ShapeResizeThumb"
+            TargetType="Thumb">
             <Border
-                Background="{ThemeResource AccentFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="2" />
+                Background="{TemplateBinding Background}" />
         </ControlTemplate>
+        <local:ColorBrushConverter x:Key="ColorBrush" />
+        <Style
+            x:Key="ShapePort"
+            TargetType="n:Connector">
+            <Setter
+                Property="IsTabStop"
+                Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="n:Connector">
+                        <Grid Background="Transparent">
+                            <Ellipse
+                                x:Name="PART_Connector"
+                                Width="14"
+                                Height="14"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Fill="{TemplateBinding BorderBrush}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <Grid x:Name="Surface" Background="Transparent">
         <local:ShapeSurface
@@ -24,6 +46,8 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             DoubleTapped="EditLabel"
+            ToolTipService.ToolTip="Double click to edit"
+            FontSize="16"
             Foreground="White"
             Text="{x:Bind Shape.Text, Mode=OneWay}"
             TextTrimming="CharacterEllipsis" />
@@ -44,8 +68,10 @@
             VerticalAlignment="Center"
             Anchor="{x:Bind Shape.LeftConnector.Anchor, Mode=TwoWay}"
             AutomationProperties.Name="Left port"
+            BorderBrush="{x:Bind Shape.BorderColor, Mode=OneWay, Converter={StaticResource ColorBrush}}"
             DataContext="{x:Bind Shape.LeftConnector, Mode=OneWay}"
-            IsConnected="{x:Bind Shape.LeftConnector.IsConnected, Mode=OneWay}" />
+            IsConnected="{x:Bind Shape.LeftConnector.IsConnected, Mode=OneWay}"
+            Style="{StaticResource ShapePort}" />
         <n:Connector
             x:Name="RightPort"
             Width="16"
@@ -55,8 +81,10 @@
             VerticalAlignment="Center"
             Anchor="{x:Bind Shape.RightConnector.Anchor, Mode=TwoWay}"
             AutomationProperties.Name="Right port"
+            BorderBrush="{x:Bind Shape.BorderColor, Mode=OneWay, Converter={StaticResource ColorBrush}}"
             DataContext="{x:Bind Shape.RightConnector, Mode=OneWay}"
-            IsConnected="{x:Bind Shape.RightConnector.IsConnected, Mode=OneWay}" />
+            IsConnected="{x:Bind Shape.RightConnector.IsConnected, Mode=OneWay}"
+            Style="{StaticResource ShapePort}" />
         <n:Connector
             x:Name="TopPort"
             Width="16"
@@ -66,8 +94,10 @@
             VerticalAlignment="Top"
             Anchor="{x:Bind Shape.TopConnector.Anchor, Mode=TwoWay}"
             AutomationProperties.Name="Top port"
+            BorderBrush="{x:Bind Shape.BorderColor, Mode=OneWay, Converter={StaticResource ColorBrush}}"
             DataContext="{x:Bind Shape.TopConnector, Mode=OneWay}"
-            IsConnected="{x:Bind Shape.TopConnector.IsConnected, Mode=OneWay}" />
+            IsConnected="{x:Bind Shape.TopConnector.IsConnected, Mode=OneWay}"
+            Style="{StaticResource ShapePort}" />
         <n:Connector
             x:Name="BottomPort"
             Width="16"
@@ -77,8 +107,12 @@
             VerticalAlignment="Bottom"
             Anchor="{x:Bind Shape.BottomConnector.Anchor, Mode=TwoWay}"
             AutomationProperties.Name="Bottom port"
+            BorderBrush="{x:Bind Shape.BorderColor, Mode=OneWay, Converter={StaticResource ColorBrush}}"
             DataContext="{x:Bind Shape.BottomConnector, Mode=OneWay}"
-            IsConnected="{x:Bind Shape.BottomConnector.IsConnected, Mode=OneWay}" />
-        <Grid x:Name="ResizeHandles" Visibility="Collapsed" />
+            IsConnected="{x:Bind Shape.BottomConnector.IsConnected, Mode=OneWay}"
+            Style="{StaticResource ShapePort}" />
+        <Grid
+            x:Name="ResizeHandles"
+            Visibility="Collapsed" />
     </Grid>
 </UserControl>

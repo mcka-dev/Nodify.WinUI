@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Nodify.Shapes.Canvas;
@@ -14,6 +15,8 @@ namespace Nodify.Shapes.WinUI;
 public sealed partial class ShapeTile : UserControl
 {
     private ShapeViewModel? _observedShape;
+    private ItemContainer? _container;
+    private long _previewToken;
     private (ShapeViewModel Shape, Rect Before, double X, double Y)? _resize;
     private bool _portLayoutChanged = true;
 
@@ -28,9 +31,24 @@ public sealed partial class ShapeTile : UserControl
         AddHandle("Resize top right", HorizontalAlignment.Right, VerticalAlignment.Top);
         AddHandle("Resize bottom left", HorizontalAlignment.Left, VerticalAlignment.Bottom);
         AddHandle("Resize bottom right", HorizontalAlignment.Right, VerticalAlignment.Bottom);
-        Loaded += (_, _) => ObserveShape();
+        Loaded += (_, _) =>
+        {
+            for (DependencyObject? parent = this; parent != null; parent = VisualTreeHelper.GetParent(parent))
+            {
+                if (parent is not ItemContainer container)
+                    continue;
+
+                _container = container;
+                _previewToken = container.RegisterPropertyChangedCallback(ItemContainer.IsPreviewingSelectionProperty,
+                    (_, _) => UpdateEditState());
+                break;
+            }
+            ObserveShape();
+        };
         Unloaded += (_, _) =>
         {
+            _container?.UnregisterPropertyChangedCallback(ItemContainer.IsPreviewingSelectionProperty, _previewToken);
+            _container = null;
             StopObserving();
             FinishResize(cancel: true);
             FinishLabel(commit: false);
@@ -73,13 +91,16 @@ public sealed partial class ShapeTile : UserControl
     private void UpdateEditState()
     {
         bool canEdit = Shape?.CanEdit == true;
-        ResizeHandles.Visibility = canEdit && Shape!.IsSelected ? Visibility.Visible : Visibility.Collapsed;
-        double opacity = Shape?.IsSelected == true ? 1 : 0.4;
-        foreach (var connector in new[] { LeftPort, RightPort, TopPort, BottomPort })
-        {
-            connector.IsHitTestVisible = canEdit;
-            connector.Opacity = opacity;
-        }
+        bool selected = Shape?.IsSelected == true;
+        bool showPorts = _container?.IsPreviewingSelection ?? selected;
+        ResizeHandles.Visibility = canEdit && selected ? Visibility.Visible : Visibility.Collapsed;
+        SetPortState(LeftPort, showPorts, canEdit);
+        SetPortState(RightPort, showPorts, canEdit);
+        SetPortState(TopPort, showPorts, canEdit);
+        SetPortState(BottomPort, showPorts, canEdit);
+        if (_container != null)
+            Microsoft.UI.Xaml.Controls.Canvas.SetZIndex(_container, selected ? 1 : 0);
+
         if (!canEdit)
         {
             FinishResize(cancel: true);
@@ -87,10 +108,22 @@ public sealed partial class ShapeTile : UserControl
         }
     }
 
+    private static void SetPortState(Connector connector, bool visible, bool canEdit)
+    {
+        // Keep hidden ports arranged so existing connections still follow their anchors.
+        connector.Opacity = visible ? 1 : 0;
+        connector.IsHitTestVisible = visible && canEdit;
+    }
+
     private void AddHandle(string name, HorizontalAlignment horizontal, VerticalAlignment vertical)
     {
-        var thumb = new Thumb { Width = 12, Height = 12, HorizontalAlignment = horizontal, VerticalAlignment = vertical };
+        var thumb = new Thumb { Width = 8, Height = 8, HorizontalAlignment = horizontal, VerticalAlignment = vertical };
         thumb.Template = (ControlTemplate)Resources["ShapeResizeThumb"];
+        thumb.SetBinding(Control.BackgroundProperty, new Binding
+        {
+            Source = LeftPort,
+            Path = new PropertyPath(nameof(Connector.BorderBrush))
+        });
         AutomationProperties.SetName(thumb, name);
         thumb.DragStarted += (_, _) =>
         {

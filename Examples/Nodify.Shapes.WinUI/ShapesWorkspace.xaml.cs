@@ -15,6 +15,7 @@ public sealed partial class ShapesWorkspace : UserControl
 {
     private readonly DispatcherQueueTimer _cursorTimer;
     private readonly DispatcherQueueTimer _targetTimer;
+    private readonly ShapesDotGrid _grid;
     private readonly Dictionary<UserCursorViewModel, Point> _targets = new();
     public CanvasViewModel Model { get; } = new();
 
@@ -22,8 +23,16 @@ public sealed partial class ShapesWorkspace : UserControl
     {
         InitializeComponent();
         Editor.Model = Model;
-        Editor.ViewportUpdated += (_, _) =>
+        _grid = new ShapesDotGrid(GridLayer, GridDots);
+        Editor.SizeChanged += (_, args) => UpdateGrid(args.NewSize);
+        Editor.ViewportUpdated += (_, args) =>
+        {
+            if (!ReferenceEquals(args.Source, Editor))
+                return;
+
+            UpdateGrid(new Size(Editor.ActualWidth, Editor.ActualHeight));
             Model.ShapeToolbar.UpdateViewport(Editor.ViewportLocation.Y, Editor.ViewportZoom);
+        };
         _cursorTimer = DispatcherQueue.CreateTimer();
         _cursorTimer.Interval = TimeSpan.FromSeconds(1d / 60d);
         _cursorTimer.Tick += UpdateCursors;
@@ -44,7 +53,7 @@ public sealed partial class ShapesWorkspace : UserControl
         Model.CanvasToolbar.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(CanvasToolbarViewModel.Gestures))
-                Editor.EndDrawing(commit: false);
+                Editor.UpdateDrawingTool(Model.CanvasToolbar.SelectedTool);
         };
         AddShortcut(VirtualKey.Z, VirtualKeyModifiers.Control, Model.UndoCommand);
         AddShortcut(VirtualKey.Y, VirtualKeyModifiers.Control, Model.RedoCommand);
@@ -54,14 +63,16 @@ public sealed partial class ShapesWorkspace : UserControl
 
     public ShapesEditor GraphEditor => Editor;
 
+    private void UpdateGrid(Size size) => _grid.Update(Editor.ViewportLocation, size, Editor.ViewportZoom);
+
     private void OnItemsMoved(object? sender, ItemsMovedEventArgs args) => Model.RecordMove(args.Items, args.Offset);
 
     private void OnMapZoom(object? sender, ZoomEventArgs args) => Editor.ZoomAtPosition(args.Zoom, args.Location);
 
     private void OnMapResize(object sender, DragDeltaEventArgs args)
     {
-        MapFrame.Width = Math.Max(144, MapFrame.Width - args.HorizontalChange);
-        MapFrame.Height = Math.Max(100, MapFrame.Height + args.VerticalChange);
+        MapFrame.Width = Math.Max(MapFrame.MinWidth, MapFrame.Width - args.HorizontalChange);
+        MapFrame.Height = Math.Max(MapFrame.MinHeight, MapFrame.Height + args.VerticalChange);
     }
 
     private void ChangeTargets(DispatcherQueueTimer sender, object args)

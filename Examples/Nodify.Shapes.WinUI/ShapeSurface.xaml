@@ -35,5 +35,5 @@
         HorizontalContentAlignment="Stretch"
         VerticalContentAlignment="Stretch"
         Content="{x:Bind Shape, Mode=OneWay}"
-        Opacity="0.85" />
+        Opacity="0.8" />
 </UserControl>

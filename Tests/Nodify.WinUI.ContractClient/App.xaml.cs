@@ -44,14 +44,15 @@ public sealed partial class App : Application
             Nodify.NodifyEditor.AutoPanOnNodeFocus = false;
         }
         bool calculator = calculatorGif || commandLine.Contains("--calculator") || commandLine.Contains("--calculator-layout");
-        bool shapes = commandLine.Contains("--shapes");
+        bool shapesLayout = commandLine.Contains("--shapes-layout");
+        bool shapes = shapesLayout || commandLine.Contains("--shapes");
         bool playground = commandLine.Contains("--playground") || commandLine.Contains("--playground-layout");
         bool stateMachine = commandLine.Contains("--state-machine") || commandLine.Contains("--state-machine-layout");
         bool workflow = commandLine.Contains("--workflow") || commandLine.Contains("--workflow-layout");
         bool applicationTheme = commandLine.Contains("--nodify-theme");
         bool nativeInput = !commandLine.Contains("--layout-only") && !commandLine.Contains("--calculator-layout") &&
             !commandLine.Contains("--playground-layout") && !commandLine.Contains("--state-machine-layout") &&
-            !commandLine.Contains("--workflow-layout") && !applicationTheme;
+            !commandLine.Contains("--workflow-layout") && !shapesLayout && !applicationTheme;
         if (applicationTheme)
         {
             Resources.MergedDictionaries.Add(new ResourceDictionary
@@ -88,7 +89,7 @@ public sealed partial class App : Application
                 else if (view is CalculatorWorkspace calculatorWorkspace)
                     await ContractView.VerifyCalculatorAsync(_window, calculatorWorkspace, nativeInput);
                 else if (view is ShapesWorkspace shapesWorkspace)
-                    await ContractView.VerifyShapesAsync(_window, shapesWorkspace);
+                    await ContractView.VerifyShapesAsync(_window, shapesWorkspace, nativeInput);
                 else if (view is PlaygroundWorkspace playgroundWorkspace)
                     await ContractView.VerifyPlaygroundAsync(_window, playgroundWorkspace, nativeInput);
                 else if (view is StateMachineWorkspace stateMachineWorkspace)

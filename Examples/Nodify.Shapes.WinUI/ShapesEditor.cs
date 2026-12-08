@@ -12,6 +12,7 @@ namespace Nodify.Shapes.WinUI;
 public sealed partial class ShapesEditor : NodifyEditor
 {
     private (Pointer Pointer, ShapeViewModel Shape, Point Start)? _drawing;
+    private InputSystemCursor? _drawingCursor;
 
     public ShapesEditor()
     {
@@ -39,14 +40,32 @@ public sealed partial class ShapesEditor : NodifyEditor
                 Path = new PropertyPath(nameof(ShapeViewModel.Location)),
                 Mode = BindingMode.TwoWay
             });
+            container.SetBinding(ItemContainer.SelectedBrushProperty, new Binding
+            {
+                Source = shape,
+                Path = new PropertyPath(nameof(ShapeViewModel.BorderColor)),
+                Converter = new ColorBrushConverter()
+            });
+            container.SelectedBorderThickness = new Thickness(1);
         }
     }
 
     protected override void ClearContainerForItemOverride(DependencyObject element, object item)
     {
         if (element is ItemContainer container && item is ShapeViewModel)
+        {
             container.ClearValue(ItemContainer.LocationProperty);
+            container.ClearValue(ItemContainer.SelectedBrushProperty);
+            container.ClearValue(ItemContainer.SelectedBorderThicknessProperty);
+        }
         base.ClearContainerForItemOverride(element, item);
+    }
+
+    internal void UpdateDrawingTool(CanvasTool tool)
+    {
+        EndDrawing(commit: false);
+        ProtectedCursor = tool == CanvasTool.None ? null
+            : _drawingCursor ??= InputSystemCursor.Create(InputSystemCursorShape.Cross);
     }
 
     private void BeginDrawing(object sender, PointerRoutedEventArgs args)

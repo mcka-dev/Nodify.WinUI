@@ -4,36 +4,93 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Nodify.Shapes.WinUI"
     xmlns:n="using:Nodify"
-    xmlns:vm="using:Nodify.Shapes.Canvas">
+    xmlns:vm="using:Nodify.Shapes.Canvas"
+    Foreground="White">
     <UserControl.Resources>
         <local:ColorBrushConverter x:Key="ColorBrush" />
+        <SolidColorBrush
+            x:Key="ConnectionStroke"
+            Color="White"
+            Opacity="0.7" />
+        <SolidColorBrush
+            x:Key="ConnectionHoverOutline"
+            Color="White"
+            Opacity="0.15" />
+        <SolidColorBrush
+            x:Key="ConnectionSelectionOutline"
+            Color="DodgerBlue"
+            Opacity="0.25" />
+        <SolidColorBrush
+            x:Key="MinimapBackground"
+            Color="#111A2D"
+            Opacity="0.5" />
+        <SolidColorBrush
+            x:Key="MinimapViewportFill"
+            Color="#445E87"
+            Opacity="0.3" />
+        <Style
+            x:Key="MinimapViewport"
+            TargetType="Rectangle">
+            <Setter
+                Property="Fill"
+                Value="{StaticResource MinimapViewportFill}" />
+            <Setter
+                Property="StrokeThickness"
+                Value="3" />
+        </Style>
         <DataTemplate x:Key="ShapeTemplate" x:DataType="vm:ShapeViewModel">
             <local:ShapeTile Shape="{x:Bind}" />
         </DataTemplate>
         <DataTemplate x:Key="ConnectionTemplate">
-            <n:StepConnection
+            <local:ShapesConnection
                 n:BaseConnection.IsSelectable="True"
+                Fill="{StaticResource ConnectionStroke}"
+                HoverOutline="{StaticResource ConnectionHoverOutline}"
+                SelectionOutline="{StaticResource ConnectionSelectionOutline}"
                 Source="{Binding Source.Anchor}"
                 SourcePosition="{Binding Source.Position}"
+                Stroke="{StaticResource ConnectionStroke}"
                 StrokeThickness="3"
                 Target="{Binding Target.Anchor}"
-                TargetPosition="{Binding Target.Position}" />
+                TargetPosition="{Binding Target.Position}">
+                <local:ShapesConnection.Resources>
+                    <StaticResource
+                        x:Key="ItemContainer.SelectedBrush"
+                        ResourceKey="ConnectionStroke" />
+                </local:ShapesConnection.Resources>
+            </local:ShapesConnection>
+        </DataTemplate>
+        <DataTemplate x:Key="PendingConnectionTemplate">
+            <n:PendingConnection Stroke="{StaticResource ConnectionStroke}" />
         </DataTemplate>
         <DataTemplate x:Key="ToolbarDecorator">
-            <local:ShapePalette Visibility="{Binding IsVisible}" />
+            <local:ShapePalette
+                SelectedColor="{Binding Shape.Color}"
+                Visibility="{Binding IsVisible}" />
         </DataTemplate>
         <DataTemplate x:Key="CursorDecorator">
-            <StackPanel IsHitTestVisible="False" Spacing="2">
-                <FontIcon
+            <StackPanel IsHitTestVisible="False">
+                <Viewbox
+                    Width="24"
+                    Height="24"
+                    Margin="-10,0,0,5"
                     HorizontalAlignment="Left"
-                    FontFamily="Segoe Fluent Icons"
-                    Foreground="{Binding Color, Converter={StaticResource ColorBrush}}"
-                    Glyph="&#xE7C8;" />
+                    Stretch="Fill">
+                    <Path
+                        Data="M.256.255a.874.874 0 0 0-.18.974l4.753 17.114a.875.875 0 0 0 1.603-.012L10 10l8.334-3.57a.875.875 0 0 0 .01-1.601L1.23.075a.874.874 0 0 0-.974.18Z"
+                        Fill="{Binding Color, Converter={StaticResource ColorBrush}}"
+                        Stroke="White"
+                        StrokeEndLineCap="Round"
+                        StrokeLineJoin="Round"
+                        StrokeStartLineCap="Round" />
+                </Viewbox>
                 <Border
                     Padding="6,2"
-                    Background="{Binding Color, Converter={StaticResource ColorBrush}}"
-                    CornerRadius="4">
-                    <TextBlock Foreground="White" Text="{Binding Name}" />
+                    Background="{Binding Color, Converter={StaticResource ColorBrush}, ConverterParameter=0.7}"
+                    CornerRadius="3">
+                    <TextBlock
+                        Foreground="White"
+                        Text="{Binding Name}" />
                 </Border>
             </StackPanel>
         </DataTemplate>
@@ -42,7 +99,9 @@
             Cursor="{StaticResource CursorDecorator}"
             Toolbar="{StaticResource ToolbarDecorator}" />
     </UserControl.Resources>
-    <Grid>
+    <Grid
+        x:Name="CanvasSurface"
+        Background="#0A172A">
         <Grid.Resources>
             <ResourceDictionary>
                 <ResourceDictionary.MergedDictionaries>
@@ -50,17 +109,25 @@
                 </ResourceDictionary.MergedDictionaries>
                 <local:ShapesToolbarIconSelector
                     x:Key="ToolbarIcons"
-                    EllipseIcon="{StaticResource EllipseIcon}"
                     LockIcon="{StaticResource LockIcon}"
-                    RectangleIcon="{StaticResource RectangleIcon}"
-                    SelectIcon="{StaticResource SelectIcon}"
-                    TriangleIcon="{StaticResource TriangleIcon}"
                     UnlockIcon="{StaticResource UnlockIcon}" />
             </ResourceDictionary>
         </Grid.Resources>
 
+        <Canvas
+            x:Name="GridLayer"
+            IsHitTestVisible="False">
+            <Path
+                x:Name="GridDots"
+                Stretch="None"
+                Stroke="White"
+                StrokeDashArray="1,29"
+                StrokeThickness="1" />
+        </Canvas>
+
         <local:ShapesEditor
             x:Name="Editor"
+            Background="Transparent"
             ConnectionCompletedCommand="{x:Bind Model.CreateConnectionCommand}"
             ConnectionTemplate="{StaticResource ConnectionTemplate}"
             Connections="{x:Bind Model.Connections}"
@@ -75,30 +142,41 @@
             ItemsSelectCompletedCommand="{x:Bind Model.SelectShapesCompletedCommand}"
             ItemsSelectStartedCommand="{x:Bind Model.SelectShapesStartedCommand}"
             ItemsSource="{x:Bind Model.Shapes}"
+            PendingConnectionTemplate="{StaticResource PendingConnectionTemplate}"
             RemoveConnectionCommand="{x:Bind Model.RemoveConnectionCommand}"
             SelectedItems="{x:Bind Model.SelectedShapes}" />
 
         <Border
             x:Name="MapFrame"
-            Width="144"
-            Height="100"
-            Margin="8"
+            Width="300"
+            Height="200"
+            MinWidth="250"
+            MinHeight="150"
+            Margin="20"
             HorizontalAlignment="Right"
             VerticalAlignment="Top"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="4">
+            BorderBrush="{StaticResource ShapesToolbarBackground}"
+            BorderThickness="3"
+            CornerRadius="3">
             <Grid>
                 <n:Minimap
                     x:Name="Map"
+                    Background="{StaticResource MinimapBackground}"
                     ItemLocationMemberPath="Location"
                     ItemsExtent="{x:Bind Editor.ItemsExtent, Mode=OneWay}"
                     ItemsSource="{x:Bind Model.Shapes}"
                     ResizeToViewport="True"
                     ViewportLocation="{x:Bind Editor.ViewportLocation, Mode=TwoWay}"
                     ViewportSize="{x:Bind Editor.ViewportSize, Mode=OneWay}"
+                    ViewportStyle="{StaticResource MinimapViewport}"
                     Zoom="OnMapZoom">
+                    <n:Minimap.ItemContainerStyle>
+                        <Style TargetType="n:MinimapItem">
+                            <Setter
+                                Property="Background"
+                                Value="Transparent" />
+                        </Style>
+                    </n:Minimap.ItemContainerStyle>
                     <n:Minimap.ItemTemplate>
                         <DataTemplate x:DataType="vm:ShapeViewModel">
                             <local:ShapeSurface Shape="{x:Bind}" />
@@ -112,7 +190,22 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Bottom"
                     AutomationProperties.Name="Resize minimap"
-                    DragDelta="OnMapResize" />
+                    DragDelta="OnMapResize">
+                    <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb">
+                            <Grid Background="Transparent">
+                                <Rectangle
+                                    Width="3"
+                                    HorizontalAlignment="Left"
+                                    Fill="#D2D4D7" />
+                                <Rectangle
+                                    Height="3"
+                                    VerticalAlignment="Bottom"
+                                    Fill="#D2D4D7" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Thumb.Template>
+                </Thumb>
             </Grid>
         </Border>
 
@@ -174,15 +267,44 @@
                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
                     Background="Transparent"
                     BorderThickness="0"
-                    ItemContainerStyle="{StaticResource ShapesToolItem}"
-                    ItemTemplateSelector="{StaticResource ToolbarIcons}"
-                    ItemsSource="{x:Bind Model.CanvasToolbar.Tools}"
-                    SelectedItem="{x:Bind Model.CanvasToolbar.SelectedTool, Mode=TwoWay}">
+                    SelectedIndex="{x:Bind Model.CanvasToolbar.SelectedToolIndex, Mode=TwoWay}">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
+                    <ListBoxItem
+                        AutomationProperties.Name="Select"
+                        ToolTipService.ToolTip="Select"
+                        Style="{StaticResource ShapesToolItem}">
+                        <ContentPresenter
+                            Content="Select"
+                            ContentTemplate="{StaticResource SelectIcon}" />
+                    </ListBoxItem>
+                    <ListBoxItem
+                        AutomationProperties.Name="Ellipse"
+                        ToolTipService.ToolTip="Ellipse"
+                        Style="{StaticResource ShapesToolItem}">
+                        <ContentPresenter
+                            Content="Ellipse"
+                            ContentTemplate="{StaticResource EllipseIcon}" />
+                    </ListBoxItem>
+                    <ListBoxItem
+                        AutomationProperties.Name="Rectangle"
+                        ToolTipService.ToolTip="Rectangle"
+                        Style="{StaticResource ShapesToolItem}">
+                        <ContentPresenter
+                            Content="Rectangle"
+                            ContentTemplate="{StaticResource RectangleIcon}" />
+                    </ListBoxItem>
+                    <ListBoxItem
+                        AutomationProperties.Name="Triangle"
+                        ToolTipService.ToolTip="Triangle"
+                        Style="{StaticResource ShapesToolItem}">
+                        <ContentPresenter
+                            Content="Triangle"
+                            ContentTemplate="{StaticResource TriangleIcon}" />
+                    </ListBoxItem>
                 </ListBox>
                 <Button
                     AutomationProperties.Name="Undo"

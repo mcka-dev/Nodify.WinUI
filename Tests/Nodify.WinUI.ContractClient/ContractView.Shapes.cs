@@ -28,13 +28,24 @@ public sealed partial class ContractView
         Require(viewportButtons.Select(AutomationProperties.GetName).SequenceEqual(
             new[] { "Zoom in", "Zoom out", "Fit to screen", "Toggle canvas lock" }),
             "The viewport toolbar must match the WPF button order.");
-        Require(tools.Items.Cast<CanvasTool>().SequenceEqual(CanvasToolbarViewModel.AvailableTools) &&
-            Equals(tools.SelectedItem, CanvasTool.None) &&
+        Require(tools.Items.Cast<ListBoxItem>().Select(AutomationProperties.GetName)
+            .SequenceEqual(new[] { "Select", "Ellipse", "Rectangle", "Triangle" }) &&
+            tools.SelectedIndex == (int)CanvasTool.None &&
             drawingControls.Skip(1).Select(AutomationProperties.GetName).SequenceEqual(new[] { "Undo", "Redo" }),
             "Select, ellipse, rectangle, triangle, undo and redo must share the centered toolbar.");
         var selectedTool = (ListBoxItem)tools.ContainerFromIndex(0);
         Require(FindVisual<Border>(selectedTool, border => border.Name == "SelectedOutline").Visibility == Visibility.Visible,
             "The selected drawing tool must have its outline.");
+        for (int index = 0; index < tools.Items.Count; index++)
+        {
+            var item = (ListBoxItem)tools.ContainerFromIndex(index);
+            Require(FindVisualOrNull<Microsoft.UI.Xaml.Shapes.Path>(item, path => path.Data != null) != null,
+                $"The drawing tool {AutomationProperties.GetName(item)} must display its pictogram.");
+        }
+        workspace.Model.CanvasToolbar.SelectedTool = CanvasTool.Rectangle;
+        Require(tools.SelectedIndex == (int)CanvasTool.Rectangle, "The selected icon must follow the drawing tool.");
+        tools.SelectedIndex = 0;
+        Require(workspace.Model.CanvasToolbar.SelectedTool == CanvasTool.None, "The tool selection must update the model.");
 
         Point viewportPosition = viewport.TransformToVisual(workspace).TransformPoint(default);
         Point drawingPosition = drawing.TransformToVisual(workspace).TransformPoint(default);
@@ -54,12 +65,13 @@ public sealed partial class ContractView
         Console.WriteLine("PASS Shapes: bottom toolbars, WPF command order and participant badges");
     }
 
-    internal static async Task VerifyShapesAsync(Window window, ShapesWorkspace workspace)
+    internal static async Task VerifyShapesAsync(Window window, ShapesWorkspace workspace, bool nativeInput)
     {
         var model = workspace.Model;
         var editor = workspace.GraphEditor;
         await WaitForAsync(() => editor.ActualWidth > 420 && editor.ActualHeight > Start.Y &&
             editor.ContainerFromItem(model.Shapes.First()) is ItemContainer { IsLoaded: true }, "Shapes canvas layout");
+        await VerifyShapesGridAsync(workspace);
         VerifyShapesToolbars(workspace);
         var first = model.Shapes.First();
         var firstContainer = (ItemContainer)editor.ContainerFromItem(first);
@@ -87,6 +99,19 @@ public sealed partial class ContractView
         }
 
         var minimap = FindVisual<Minimap>(workspace, map => map.Name == "Map");
+        var mapFrame = FindVisual<Border>(workspace, frame => frame.Name == "MapFrame");
+        Require(mapFrame.ActualWidth == 300 && mapFrame.ActualHeight == 200 && mapFrame.Margin.Right == 20,
+            "The minimap must use the original size and overlay margin.");
+        var unselectedPort = FindVisual<Connector>(firstContainer, _ => true);
+        var initialSelectedContainer = (ItemContainer)editor.ContainerFromItem(model.SelectedShapes.Single());
+        var selectedPort = FindVisual<Connector>(initialSelectedContainer, _ => true);
+        Require(unselectedPort.Opacity == 0 && !unselectedPort.IsHitTestVisible &&
+            selectedPort.Opacity == 1 && selectedPort.IsHitTestVisible,
+            "Only selected shapes must initially show their ports.");
+        var initialStroke = FindVisual<StepConnection>(editor, _ => true).Stroke;
+        Require(initialStroke is SolidColorBrush { Color: { R: 255, G: 255, B: 255 } } stroke &&
+            Math.Abs(stroke.Opacity - 0.7) < 0.001,
+            $"Expected the original translucent white stroke, got {(initialStroke as SolidColorBrush)?.Color} at {initialStroke?.Opacity} opacity.");
         foreach (var shapeModel in model.Shapes)
         {
             await WaitForAsync(() => editor.ContainerFromItem(shapeModel) is ItemContainer { IsLoaded: true } &&
@@ -95,6 +120,9 @@ public sealed partial class ContractView
             await VerifyVisual((MinimapItem)minimap.ContainerFromItem(shapeModel), shapeModel, "minimap");
         }
         Console.WriteLine("PASS Shapes: ellipse, rectangle and triangle on the canvas and minimap");
+        await VerifyShapesPalettePlacementAsync(workspace, firstContainer);
+        if (!nativeInput)
+            return;
 
         var triangle = model.Shapes.OfType<TriangleViewModel>().Single();
         var triangleContainer = (ItemContainer)editor.ContainerFromItem(triangle);
@@ -106,8 +134,13 @@ public sealed partial class ContractView
         var trianglePalette = FindVisual<ShapePalette>(triangleToolbar, _ => true);
         var triangleSwatch = trianglePalette.Children.OfType<Button>().First();
         var originalTriangleColor = triangle.Color;
-        await WaitForAsync(() => trianglePalette.Visibility == Visibility.Visible && triangleSwatch.ActualWidth > 0,
-            "The palette for the selected triangle must be laid out");
+        await WaitForAsync(() =>
+        {
+            editor.UpdateLayout();
+            return trianglePalette.Visibility == Visibility.Visible && triangleSwatch.ActualWidth > 0 &&
+                Math.Abs(trianglePalette.TransformToVisual(editor).TransformPoint(default).X -
+                    triangleContainer.TransformToVisual(editor).TransformPoint(default).X) <= 1;
+        }, "Arrange the palette at the newly selected triangle");
         var swatchCenter = new Point(triangleSwatch.ActualWidth / 2, triangleSwatch.ActualHeight / 2);
         var hitPoint = triangleSwatch.TransformToVisual(workspace).TransformPoint(swatchCenter);
         var swatchHits = VisualTreeHelper.FindElementsInHostCoordinates(hitPoint, workspace).ToArray();
@@ -127,6 +160,7 @@ public sealed partial class ContractView
         Console.WriteLine("PASS Shapes: native triangle swatch click, updated fills and color Undo/Redo");
 
         model.SelectedShapes.Clear();
+        await VerifyShapesCutAsync(window, workspace);
         await VerifyLongShapesConnectionAsync(window, workspace, first, triangle);
         model.UndoRedo.Clear();
         editor.DisableAutoPanning = true;
@@ -271,7 +305,8 @@ public sealed partial class ContractView
                 () => !editor.IsDrawingShape, "Cancel shape drawing"), settleCursor: true);
         Require(model.Shapes.Count == previousCount && model.UndoRedo.Current?.Label == "Move shapes",
             "Escape must discard the drawing preview without recording it.");
-        model.CanvasToolbar.Locked = true;
+        var lockButton = FindVisual<Button>(workspace, button => AutomationProperties.GetName(button) == "Toggle canvas lock");
+        await Click(lockButton, () => model.CanvasToolbar.Locked);
         Require(model.CanvasToolbar.SelectedTool == CanvasTool.None &&
             ReferenceEquals(editor.ActualGestures, LockedGestureMappings.Instance) &&
             !model.UndoCommand.CanExecute(null) && !shape.CanEdit,
@@ -284,6 +319,8 @@ public sealed partial class ContractView
         var fromMinimap = new Point(editor.ViewportLocation.X + 20, editor.ViewportLocation.Y + 15);
         minimap.ViewportLocation = fromMinimap;
         Require(editor.ViewportLocation == fromMinimap, "The viewport must accept a minimap change without a binding loop.");
+        await Click(lockButton, () => !model.CanvasToolbar.Locked);
+        Require(shape.CanEdit && model.UndoCommand.CanExecute(null), "Unlock must restore editing and history.");
         Console.WriteLine("PASS Shapes: canceled drawing, locked profile, pan and TwoWay minimap");
         return;
 
