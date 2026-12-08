@@ -42,36 +42,25 @@
             Cursor="{StaticResource CursorDecorator}"
             Toolbar="{StaticResource ToolbarDecorator}" />
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto,*">
-        <StackPanel
-            Padding="8,4"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
-            Orientation="Horizontal"
-            Spacing="4">
-            <ComboBox
-                x:Name="Tools"
-                MinWidth="100"
-                AutomationProperties.Name="Drawing tool"
-                ItemsSource="{x:Bind Model.CanvasToolbar.Tools}"
-                SelectedItem="{x:Bind Model.CanvasToolbar.SelectedTool, Mode=TwoWay}" />
-            <ToggleButton Content="Lock" IsChecked="{x:Bind Model.CanvasToolbar.Locked, Mode=TwoWay}" />
-            <Button Command="{x:Bind Model.UndoCommand}" Content="Undo" />
-            <Button Command="{x:Bind Model.RedoCommand}" Content="Redo" />
-            <Button Command="{x:Bind Model.DeleteSelectionCommand}" Content="Delete" />
-            <Button
-                AutomationProperties.Name="Zoom out"
-                Command="{x:Bind Editor.Commands.ZoomOut}"
-                Content="−" />
-            <Button
-                AutomationProperties.Name="Zoom in"
-                Command="{x:Bind Editor.Commands.ZoomIn}"
-                Content="+" />
-            <Button Command="{x:Bind Editor.Commands.FitToScreen}" Content="Fit" />
-        </StackPanel>
+    <Grid>
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.MergedDictionaries>
+                    <ResourceDictionary Source="ShapesToolbarResources.xaml" />
+                </ResourceDictionary.MergedDictionaries>
+                <local:ShapesToolbarIconSelector
+                    x:Key="ToolbarIcons"
+                    EllipseIcon="{StaticResource EllipseIcon}"
+                    LockIcon="{StaticResource LockIcon}"
+                    RectangleIcon="{StaticResource RectangleIcon}"
+                    SelectIcon="{StaticResource SelectIcon}"
+                    TriangleIcon="{StaticResource TriangleIcon}"
+                    UnlockIcon="{StaticResource UnlockIcon}" />
+            </ResourceDictionary>
+        </Grid.Resources>
 
         <local:ShapesEditor
             x:Name="Editor"
-            Grid.Row="1"
             ConnectionCompletedCommand="{x:Bind Model.CreateConnectionCommand}"
             ConnectionTemplate="{StaticResource ConnectionTemplate}"
             Connections="{x:Bind Model.Connections}"
@@ -91,7 +80,6 @@
 
         <Border
             x:Name="MapFrame"
-            Grid.Row="1"
             Width="144"
             Height="100"
             Margin="8"
@@ -128,25 +116,120 @@
             </Grid>
         </Border>
 
+        <Border
+            x:Name="ViewportToolbar"
+            Margin="20,0,0,20"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Background="{StaticResource ShapesToolbarBackground}"
+            CornerRadius="3">
+            <StackPanel>
+                <Button
+                    AutomationProperties.Name="Zoom in"
+                    Command="{x:Bind Editor.Commands.ZoomIn}"
+                    ToolTipService.ToolTip="Zoom in"
+                    Style="{StaticResource ShapesToolbarButton}"
+                    Content="Zoom in"
+                    ContentTemplate="{StaticResource ZoomInIcon}" />
+                <Button
+                    AutomationProperties.Name="Zoom out"
+                    Command="{x:Bind Editor.Commands.ZoomOut}"
+                    ToolTipService.ToolTip="Zoom out"
+                    Style="{StaticResource ShapesToolbarButton}"
+                    Content="Zoom out"
+                    ContentTemplate="{StaticResource ZoomOutIcon}" />
+                <Button
+                    AutomationProperties.Name="Fit to screen"
+                    Command="{x:Bind Editor.Commands.FitToScreen}"
+                    ToolTipService.ToolTip="Fit to screen"
+                    Style="{StaticResource ShapesToolbarButton}"
+                    Content="Fit to screen"
+                    ContentTemplate="{StaticResource FitIcon}" />
+                <Button
+                    AutomationProperties.Name="Toggle canvas lock"
+                    Command="{x:Bind Model.CanvasToolbar.ToggleLockCommand}"
+                    ToolTipService.ToolTip="Toggle canvas lock"
+                    Style="{StaticResource ShapesToolbarButton}"
+                    Content="{x:Bind Model.CanvasToolbar.Locked, Mode=OneWay}"
+                    ContentTemplateSelector="{StaticResource ToolbarIcons}" />
+            </StackPanel>
+        </Border>
+
+        <Border
+            x:Name="DrawingToolbar"
+            Margin="0,0,0,20"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Background="{StaticResource ShapesToolbarBackground}"
+            CornerRadius="3">
+            <StackPanel Orientation="Horizontal">
+                <ListBox
+                    x:Name="Tools"
+                    Padding="0"
+                    AutomationProperties.Name="Drawing tools"
+                    IsEnabled="{x:Bind Model.CanvasToolbar.CanSelectTool, Mode=OneWay}"
+                    ScrollViewer.HorizontalScrollMode="Disabled"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollMode="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ItemContainerStyle="{StaticResource ShapesToolItem}"
+                    ItemTemplateSelector="{StaticResource ToolbarIcons}"
+                    ItemsSource="{x:Bind Model.CanvasToolbar.Tools}"
+                    SelectedItem="{x:Bind Model.CanvasToolbar.SelectedTool, Mode=TwoWay}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+                <Button
+                    AutomationProperties.Name="Undo"
+                    Command="{x:Bind Model.UndoCommand}"
+                    ToolTipService.ToolTip="Undo (Ctrl+Z)"
+                    Style="{StaticResource ShapesToolbarButton}"
+                    Content="Undo"
+                    ContentTemplate="{StaticResource UndoIcon}" />
+                <Button
+                    AutomationProperties.Name="Redo"
+                    Command="{x:Bind Model.RedoCommand}"
+                    ToolTipService.ToolTip="Redo (Ctrl+Shift+Z)"
+                    Style="{StaticResource ShapesToolbarButton}"
+                    Content="Redo"
+                    ContentTemplate="{StaticResource RedoIcon}" />
+            </StackPanel>
+        </Border>
+
         <ItemsControl
-            Grid.Row="1"
-            Margin="8"
+            x:Name="Participants"
+            Margin="0,0,20,20"
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
             ItemsSource="{x:Bind Model.Cursors}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                    <StackPanel Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:DataType="vm:UserCursorViewModel">
                     <Button
-                        Padding="8,3"
+                        Width="28"
+                        Height="28"
+                        MinWidth="0"
+                        MinHeight="0"
+                        Margin="-3,4,-3,4"
+                        Padding="0"
+                        AutomationProperties.Name="{x:Bind Name}"
+                        Command="{Binding Commands.BringIntoView, ElementName=Editor}"
+                        CommandParameter="{x:Bind Location, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind Name}"
                         Background="{Binding Color, Converter={StaticResource ColorBrush}}"
-                        Click="OnFindCursor"
-                        Content="{Binding Name}"
-                        Foreground="White" />
+                        BorderThickness="0"
+                        CornerRadius="14"
+                        Foreground="White"
+                        Content="{x:Bind Initial}" />
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

@@ -17,12 +17,50 @@ namespace ContractClient;
 
 public sealed partial class ContractView
 {
+    private static void VerifyShapesToolbars(ShapesWorkspace workspace)
+    {
+        var viewport = FindVisual<Border>(workspace, border => border.Name == "ViewportToolbar");
+        var drawing = FindVisual<Border>(workspace, border => border.Name == "DrawingToolbar");
+        var participants = FindVisual<ItemsControl>(workspace, items => items.Name == "Participants");
+        var viewportButtons = ((StackPanel)viewport.Child).Children.Cast<Button>();
+        var drawingControls = ((StackPanel)drawing.Child).Children;
+        var tools = (ListBox)drawingControls[0];
+        Require(viewportButtons.Select(AutomationProperties.GetName).SequenceEqual(
+            new[] { "Zoom in", "Zoom out", "Fit to screen", "Toggle canvas lock" }),
+            "The viewport toolbar must match the WPF button order.");
+        Require(tools.Items.Cast<CanvasTool>().SequenceEqual(CanvasToolbarViewModel.AvailableTools) &&
+            Equals(tools.SelectedItem, CanvasTool.None) &&
+            drawingControls.Skip(1).Select(AutomationProperties.GetName).SequenceEqual(new[] { "Undo", "Redo" }),
+            "Select, ellipse, rectangle, triangle, undo and redo must share the centered toolbar.");
+        var selectedTool = (ListBoxItem)tools.ContainerFromIndex(0);
+        Require(FindVisual<Border>(selectedTool, border => border.Name == "SelectedOutline").Visibility == Visibility.Visible,
+            "The selected drawing tool must have its outline.");
+
+        Point viewportPosition = viewport.TransformToVisual(workspace).TransformPoint(default);
+        Point drawingPosition = drawing.TransformToVisual(workspace).TransformPoint(default);
+        Point participantsPosition = participants.TransformToVisual(workspace).TransformPoint(default);
+        Require(Math.Abs(viewportPosition.X - 20) < 1 &&
+            Math.Abs(drawingPosition.X + drawing.ActualWidth / 2 - workspace.ActualWidth / 2) < 1 &&
+            Math.Abs(participantsPosition.X + participants.ActualWidth - (workspace.ActualWidth - 20)) < 1 &&
+            Math.Abs(viewportPosition.Y + viewport.ActualHeight - (workspace.ActualHeight - 20)) < 1 &&
+            Math.Abs(drawingPosition.Y + drawing.ActualHeight - (workspace.ActualHeight - 20)) < 1 &&
+            Math.Abs(participantsPosition.Y + participants.ActualHeight - (workspace.ActualHeight - 20)) < 1,
+            "The three overlays must sit at the bottom of the canvas with the WPF margins.");
+
+        var avatar = FindVisual<Button>(participants, _ => true);
+        Require(avatar.ActualWidth == 28 && avatar.ActualHeight == 28 && avatar.Content is string { Length: 1 } &&
+            avatar.Command == workspace.GraphEditor.Commands.BringIntoView && avatar.CommandParameter is Point,
+            "A participant badge must show an initial and navigate to the cursor.");
+        Console.WriteLine("PASS Shapes: bottom toolbars, WPF command order and participant badges");
+    }
+
     internal static async Task VerifyShapesAsync(Window window, ShapesWorkspace workspace)
     {
         var model = workspace.Model;
         var editor = workspace.GraphEditor;
         await WaitForAsync(() => editor.ActualWidth > 420 && editor.ActualHeight > Start.Y &&
             editor.ContainerFromItem(model.Shapes.First()) is ItemContainer { IsLoaded: true }, "Shapes canvas layout");
+        VerifyShapesToolbars(workspace);
         var first = model.Shapes.First();
         var firstContainer = (ItemContainer)editor.ContainerFromItem(first);
         var initialConnections = model.Connections.ToArray();

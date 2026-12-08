@@ -64,12 +64,6 @@ public sealed partial class ShapesWorkspace : UserControl
         MapFrame.Height = Math.Max(100, MapFrame.Height + args.VerticalChange);
     }
 
-    private void OnFindCursor(object sender, RoutedEventArgs args)
-    {
-        if (sender is Button { DataContext: UserCursorViewModel cursor })
-            Editor.BringIntoView(cursor.Location);
-    }
-
     private void ChangeTargets(DispatcherQueueTimer sender, object args)
     {
         _targets.Clear();

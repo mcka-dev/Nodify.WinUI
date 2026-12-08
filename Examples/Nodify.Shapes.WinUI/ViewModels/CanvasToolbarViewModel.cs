@@ -19,6 +19,7 @@ public class CanvasToolbarViewModel : ObservableObject
 
     public CanvasViewModel Canvas { get; }
     public IReadOnlyList<CanvasTool> Tools => AvailableTools;
+    public bool CanSelectTool => !Locked;
     public IRelayCommand ToggleLockCommand { get; }
     public EditorGestures DefaultGestures { get; } = new();
     public EditorGestures Gestures => Locked ? LockedGestureMappings.Instance
@@ -34,6 +35,7 @@ public class CanvasToolbarViewModel : ObservableObject
             if (value)
                 SelectedTool = CanvasTool.None;
             Canvas.SetEditingEnabled(!value);
+            OnPropertyChanged(nameof(CanSelectTool));
             OnPropertyChanged(nameof(Gestures));
         }
     }
